@@ -1,0 +1,94 @@
+# RBs-thermal2depth
+
+Thermal Image Refinement and Depth Estimation using Recurrent Networks for Monocular ORB-SLAM3
+
+This repository contains the monocular thermal-to-depth component of our ICRA 2026 paper:
+
+Thermal Image Refinement with Depth Estimation using Recurrent Networks for Monocular ORB-SLAM3
+
+The goal is to estimate dense metric depth from monocular thermal image sequences using recurrent neural networks and to improve thermal-only ORB-SLAM3 through refined thermal frames and depth priors.
+
+<table align="center">
+  <tr>
+    <td align="center">
+      <b>Results for Vivid++</b><br>
+      <img src="vivid_gif_low.gif" height="250">
+    </td>
+    <td align="center">
+      <b>Results for our dataset</b><br>
+      <img src="rat_gif.gif" height="340">
+    </td>
+  </tr>
+</table>
+
+## Dataset
+
+The training and evaluation dataset used in this work is publicly available on Kaggle:
+
+https://www.kaggle.com/datasets/bab5526b08d7023b20b28947c31b9e8f9f71d9ec6fc6aa55debcce221a08c305
+
+You can download the dataset from Kaggle.
+## Overview
+
+Monocular thermal SLAM is challenging due to low texture, AGC-related intensity changes, and temporal instability. This repository implements a pipeline consisting of:
+
+- Thermal image refinement network (T-RefNet)
+- Recurrent depth estimation network (RB-based)
+- Integration into monocular ORB-SLAM3
+
+The system operates on sequential thermal frames and enforces temporal consistency through recurrent blocks such as ConvGRU.
+
+---
+
+## Thermal Camera
+
+For FLIR Boson+ thermal camera integration, driver setup, streaming, and raw data acquisition, please refer to:
+
+https://github.com/hurkansah/flir_boson
+
+This repository focuses only on refinement and depth estimation. Camera interfacing and acquisition are handled separately in the FLIR Boson+ repository.
+
+---
+
+## Method
+
+At each timestep:
+
+- raw thermal frame is refined using the T-RefNet
+- features are encoded using a lightweight backbone
+- recurrent block (e.g., ConvGRU) propagates temporal information
+- decoder predicts dense depth
+- training is performed with a composite loss including scale-invariant and structural constraints
+
+The refined thermal image is also converted into a stable 8-bit representation suitable for ORB feature extraction.
+
+---
+
+## Data Format
+
+The dataset follows a VIVID++-like structure.
+
+You can directly use the thermal-to-depth pairs for supervised training.
+
+Some sequences additionally contain VICON ground truth pose data, which can be used for evaluation or SLAM benchmarking.
+
+## Environment
+
+This repository has been tested on:
+
+- Ubuntu 20.04
+- Python 3.9
+
+## Usage
+
+### Training and Testing
+
+Before running the training or testing scripts, you must update the dataset root directory inside `train.sh` and `test.sh`.
+
+Edit the following section:
+
+```bash
+# Dataset root directory
+#ROOT_DEFAULT="${HOME}/thermaldepth_ws/src/vivid_dataset/train"
+ROOT_DEFAULT="${HOME}/thermaldepth_ws/src/dataset/train"
+#ROOT_DEFAULT="${HOME}/thermaldepth_ws/src/MS2-MultiSpectralStereoDataset/MS2dataset/train"
