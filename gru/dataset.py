@@ -16,21 +16,27 @@
 
 
 from typing import List, Tuple, Optional, Dict
-import os, glob, random
+import os, glob, random, re
 import numpy as np
 import cv2
 import torch
 from torch.utils.data import Dataset
 
 
+def _natural_key(path: str):
+    """Sort numbered frame names in temporal order (1, 2, ..., 10), not string order (1, 10, 100, 2)."""
+    return [int(part) if part.isdigit() else part.lower()
+            for part in re.split(r"(\d+)", os.path.basename(path))]
+
+
 def _sorted_image_list(folder: str, exts=(".png", ".jpg", ".jpeg", ".tiff")) -> List[str]:
     files = [f for f in glob.glob(os.path.join(folder, "*")) if f.lower().endswith(exts)]
-    files.sort()
+    files.sort(key=_natural_key)
     return files
 
 
 def _sorted_npy_list(folder: str) -> List[str]:
-    files = sorted(glob.glob(os.path.join(folder, "*.npy")))
+    files = sorted(glob.glob(os.path.join(folder, "*.npy")), key=_natural_key)
     return files
 
 

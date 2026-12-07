@@ -15,7 +15,7 @@ from model import get_model
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 IMAGE_PATH = PROJECT_DIR / "demo_images" / "input.png"
-CHECKPOINT_PATH = PROJECT_DIR / "checkpoints" / "eff_liq_rat_64" / "best_model.pt"
+CHECKPOINT_PATH = PROJECT_DIR / "checkpoints" / "eff_liq_rat_64" / "best_model_ema.pt"
 OUTPUT_DIR = PROJECT_DIR / "results_single"
 
 HEIGHT = 256
@@ -104,7 +104,7 @@ def main() -> None:
     if not CHECKPOINT_PATH.exists():
         raise FileNotFoundError(
             f"Không tìm thấy checkpoint: {CHECKPOINT_PATH}\n"
-            "Hãy đặt eff_liq_rat_64/best_model.pt vào thư mục checkpoints."
+            "Hãy đặt eff_liq_rat_64/best_model_ema.pt vào thư mục checkpoints."
         )
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)

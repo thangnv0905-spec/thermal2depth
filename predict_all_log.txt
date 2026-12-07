@@ -1,0 +1,32 @@
+Checkpoint loaded: E:\RBs-thermal2depth-main\checkpoints\eff_liq_rat_64\best_model_ema.pt
+Device: cuda | checkpoint: E:\RBs-thermal2depth-main\checkpoints\eff_liq_rat_64\best_model_ema.pt
+aggresive                  [test ]   54 panels | AbsRel 0.3436 RMSE 1.001 d1 0.5714 | 9s
+aggresive2                 [test ]   47 panels | AbsRel 0.1350 RMSE 0.493 d1 0.8431 | 7s
+move_back                  [valid]   54 panels | AbsRel 0.1059 RMSE 0.404 d1 0.8923 | 9s
+no_zoom_bright             [train]  403 panels | AbsRel 0.0296 RMSE 0.251 d1 0.9896 | 71s
+no_zoom_bright1            [train]  242 panels | AbsRel 0.0288 RMSE 0.280 d1 0.9877 | 43s
+no_zoom_dark               [valid]  156 panels | AbsRel 0.0705 RMSE 0.472 d1 0.9489 | 28s
+no_zoom_dark2              [test ]   37 panels | AbsRel 0.0745 RMSE 0.446 d1 0.9386 | 7s
+no_zoom_dim                [train]  166 panels | AbsRel 0.0269 RMSE 0.280 d1 0.9893 | 29s
+random                     [valid]   51 panels | AbsRel 0.0832 RMSE 0.362 d1 0.9362 | 9s
+room1                      [train]   41 panels | AbsRel 0.0406 RMSE 0.238 d1 0.9816 | 7s
+room2_cold                 [train]   79 panels | AbsRel 0.0450 RMSE 0.237 d1 0.9739 | 14s
+room_cold_cam              [train]   51 panels | AbsRel 0.0444 RMSE 0.249 d1 0.9734 | 9s
+room_cold_obj              [train]  133 panels | AbsRel 0.0385 RMSE 0.264 d1 0.9823 | 24s
+room_cold_obj_2            [valid]   35 panels | AbsRel 0.1495 RMSE 0.436 d1 0.8405 | 6s
+zoom_bright_rotation       [train]   85 panels | AbsRel 0.0523 RMSE 0.479 d1 0.9635 | 15s
+zoom_close_rotation        [train]  193 panels | AbsRel 0.0225 RMSE 0.145 d1 0.9958 | 34s
+zoom_cold_camera_rotation  [train]  142 panels | AbsRel 0.0314 RMSE 0.234 d1 0.9866 | 25s
+zoom_hot_obj_dark_move     [train]  199 panels | AbsRel 0.0222 RMSE 0.159 d1 0.9935 | 35s
+zoom_hot_obj_dark_rot      [train]  174 panels | AbsRel 0.0272 RMSE 0.196 d1 0.9893 | 30s
+zoom_move_forward          [train]  185 panels | AbsRel 0.0344 RMSE 0.317 d1 0.9859 | 33s
+zoom_moving_around         [train]  318 panels | AbsRel 0.0267 RMSE 0.188 d1 0.9945 | 55s
+zoom_semi_bright           [test ]  309 panels | AbsRel 0.0335 RMSE 0.313 d1 0.9872 | 54s
+zoom_sixdof_bright         [valid]  192 panels | AbsRel 0.1224 RMSE 0.636 d1 0.8903 | 33s
+zoom_walking_far           [train]  262 panels | AbsRel 0.0240 RMSE 0.200 d1 0.9948 | 45s
+
+Mean over sequences:
+  test   ( 4 seq) AbsRel 0.1467 RMSE 0.563 d1 0.8351
+  train  (15 seq) AbsRel 0.0330 RMSE 0.248 d1 0.9854
+  valid  ( 5 seq) AbsRel 0.1063 RMSE 0.462 d1 0.9017
+Saved to E:\RBs-thermal2depth-main\predictions_out

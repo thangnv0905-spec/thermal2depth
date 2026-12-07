@@ -92,3 +92,41 @@ Edit the following section:
 #ROOT_DEFAULT="${HOME}/thermaldepth_ws/src/vivid_dataset/train"
 ROOT_DEFAULT="${HOME}/thermaldepth_ws/src/dataset/train"
 #ROOT_DEFAULT="${HOME}/thermaldepth_ws/src/MS2-MultiSpectralStereoDataset/MS2dataset/train"
+
+---
+
+## Quick start: depth images from the dataset (Windows or Linux)
+
+```bash
+python -m venv .venv && . .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+pip install -r requirements-inference.txt
+export T2D_DATA=/path/to/thermal-to-depth-image-dataset/versions/2/dataset/train   # or pass --root
+
+python predict_dataset.py --split test --stride 20     # test sequences
+python predict_dataset.py --split all  --stride 20     # every sequence
+python eval_weak.py --ckpt ema=checkpoints/eff_liq_rat_64/best_model_ema.pt   # metrics on the weak sequences
+```
+
+`predict_dataset.py` writes to `predictions_out/`:
+
+| Output | Content |
+|---|---|
+| `overview_<seq>.jpg` | 8 panels spread over the sequence: thermal, GT depth, predicted depth, \|error\| |
+| `<seq>/panels/<frame>.jpg` | one panel every `--stride` frames (not tracked in git) |
+| `<seq>/depth_pred/<frame>.npy` | predicted depth, float32, metres (not tracked in git) |
+| `<seq>/metrics.csv`, `summary.csv` | AbsRel, RMSE, MAE, δ1 per frame / per sequence |
+
+**Checkpoint:** use `checkpoints/eff_liq_rat_64/best_model_ema.pt` (now the default everywhere).
+The raw `best_model.pt` of the same run is clearly worse (weak test sequences AbsRel 0.239 vs 0.173).
+
+## ROS 2 / RViz2 simulation
+
+See [`ros2_ws/README.md`](ros2_ws/README.md): the `thermal_depth_sim` package replays a sequence through the
+network and publishes thermal / refined / depth images, `CameraInfo`, `PointCloud2`, TF and the ground-truth path
+for RViz2 (Ubuntu 24.04, ROS 2 Jazzy).
+
+## Changes in this fork
+
+See [`CHANGES.md`](CHANGES.md) for every fix made during the review (checkpoint default, temporal frame order in
+`gru/dataset.py`, `predict_dataset.py` memory/speed, demo naming, augmentation options, data caveats).

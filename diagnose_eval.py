@@ -72,7 +72,7 @@ def main():
     base.load_checkpoint(model, Path(args.checkpoint), device)
     model.eval()
 
-    thermal_all = base.sorted_thermal_files(seq_dir / "Thermal")
+    thermal_all = sorted(base.sorted_thermal_files(seq_dir / "Thermal"), key=lambda p: str(p))
     depth_all = sorted((seq_dir / "Depth_T").glob("*.npy"), key=lambda p: str(p))
 
     orders = {

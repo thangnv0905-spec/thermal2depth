@@ -20,15 +20,16 @@ from model import get_model
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 
 
-def sorted_thermal_files(folder: Path):
-    return sorted(
-        [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTS],
-        key=lambda p: str(p)
-    )
-
-
 def natural_key(text):
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", text)]
+
+
+def sorted_thermal_files(folder: Path):
+    """Thermal frames in temporal order (1, 2, ..., 10), not string order (1, 10, 100, 2)."""
+    return sorted(
+        [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTS],
+        key=lambda p: natural_key(p.name)
+    )
 
 
 def pair_by_stem(seq: Path):
@@ -195,7 +196,7 @@ def main():
     parser.add_argument(
         "--checkpoint",
         type=str,
-        default=str(ROOT / "checkpoints" / "eff_liq_rat_64" / "best_model.pt")
+        default=str(ROOT / "checkpoints" / "eff_liq_rat_64" / "best_model_ema.pt")
     )
     parser.add_argument("--temporal_ch", type=int, default=128)
     parser.add_argument("--liquid_hidden", type=int, default=64)

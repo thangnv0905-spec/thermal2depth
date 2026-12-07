@@ -77,12 +77,12 @@ def load_checkpoint(model, checkpoint_path, device):
 # --------------------------------------------------
 # Save visualization
 # --------------------------------------------------
-def save_depth(depth, output_dir, index):
+def save_depth(depth, output_dir, name):
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Save raw prediction
     np.save(
-        output_dir / f"depth_{index:04d}.npy",
+        output_dir / f"depth_{name}.npy",
         depth.astype(np.float32)
     )
 
@@ -106,7 +106,7 @@ def save_depth(depth, output_dir, index):
     )
 
     cv2.imwrite(
-        str(output_dir / f"depth_{index:04d}.png"),
+        str(output_dir / f"depth_{name}.png"),
         depth_color
     )
 
@@ -126,7 +126,7 @@ def main():
     parser.add_argument(
         "--checkpoint",
         type=str,
-        default=str(ROOT / "checkpoints" / "eff_liq_rat_64" / "best_model.pt")
+        default=str(ROOT / "checkpoints" / "eff_liq_rat_64" / "best_model_ema.pt")
     )
 
     parser.add_argument(
@@ -240,8 +240,8 @@ def main():
             depth = depth_tensor.squeeze().cpu().numpy()
 
             index = start + 1
-
-            save_depth(depth, output_dir, index)
+            # The window predicts depth for its LAST frame, so name the output after that frame.
+            save_depth(depth, output_dir, selected_paths[-1].stem)
 
             print(
                 f"[{index}] "

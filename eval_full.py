@@ -218,7 +218,7 @@ def main():
     parser.add_argument(
         "--checkpoint",
         type=str,
-        default=str(base.ROOT / "checkpoints" / "eff_liq_rat_64" / "best_model.pt"),
+        default=str(base.ROOT / "checkpoints" / "eff_liq_rat_64" / "best_model_ema.pt"),
     )
     parser.add_argument("--temporal_ch", type=int, default=128)
     parser.add_argument("--liquid_hidden", type=int, default=64)

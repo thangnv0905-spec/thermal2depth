@@ -17,7 +17,7 @@ class ThermalDepthNode:
 
         # -------- Params --------
         self.image_topic   = rospy.get_param("~image_topic", "/flir_boson/image_raw")
-        self.model_path    = rospy.get_param("~model_path", "checkpoints/eff_liq_rat_64/best_model.pt")
+        self.model_path    = rospy.get_param("~model_path", "checkpoints/eff_liq_rat_64/best_model_ema.pt")
         self.encoder       = rospy.get_param("~encoder", "efficientnet_b0")
         self.out_W         = int(rospy.get_param("~W", 320))
         self.out_H         = int(rospy.get_param("~H", 256))

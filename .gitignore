@@ -1,3 +1,16 @@
-predictions_out/
 __pycache__/
 *.pyc
+.venv/
+
+# Generated depth images: keep summaries/overviews in git, not thousands of per-frame files
+predictions_out/*/panels/
+predictions_out/*/depth_pred/
+
+# Fine-tuning experiment weights (worse than eff_liq_rat_64/best_model_ema.pt; see README)
+checkpoints/finetune_*/*.pt
+
+# ROS 2 colcon build products
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+*.egg-info/

@@ -1,0 +1,9 @@
+# Minimal packages to run inference / evaluation / predict_dataset.py / eval_weak.py
+# (requirements.txt is a full pip freeze of the original ROS 1 machine and is not installable as-is).
+# Quadro/GeForce Maxwell GPUs (sm_50, e.g. Quadro M1200) need torch <= 2.5.x with cu121 wheels:
+#   pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+torch>=2.1,<2.6
+torchvision>=0.16,<0.21
+timm>=0.9
+opencv-python>=4.8
+numpy<2

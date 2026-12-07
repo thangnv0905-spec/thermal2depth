@@ -1,10 +1,13 @@
 """Evaluate one or more checkpoints (optionally with flip test-time augmentation) on chosen sequences.
 
 Example:
-    .venv/Scripts/python.exe eval_weak.py --ckpt base=checkpoints/eff_liq_rat_64/best_model.pt --flip --stride 30
+    .venv/Scripts/python.exe eval_weak.py --ckpt raw=checkpoints/eff_liq_rat_64/best_model.pt \
+        ema=checkpoints/eff_liq_rat_64/best_model_ema.pt --flip --stride 30
+The dataset root can be set with --root or the T2D_DATA environment variable.
 """
 import argparse
 import csv
+import os
 from pathlib import Path
 
 import cv2
@@ -13,7 +16,8 @@ import torch
 
 import local_demo_eval as base
 
-ROOT = Path(r"C:\kagglehub\datasets\hrkanahin\thermal-to-depth-image-dataset\versions\2\dataset\train")
+ROOT = Path(os.environ.get(
+    "T2D_DATA", r"C:\kagglehub\datasets\hrkanahin\thermal-to-depth-image-dataset\versions\2\dataset\train"))
 WEAK = {
     "test": ["aggresive", "aggresive2", "no_zoom_dark2"],
     "valid": ["room_cold_obj_2", "zoom_sixdof_bright", "no_zoom_dark", "move_back", "random"],
