@@ -24,7 +24,7 @@ Tài liệu này ghi lại mọi chỉnh sửa trong đợt review: sửa gì, �
 
 ## 3. Thay đổi trong git
 
-- `.gitignore`: bỏ qua ảnh panel và file `.npy` của từng frame (`predictions_out/*/panels/`, `predictions_out/*/depth_pred/`). Ảnh overview, `metrics.csv` và `summary.csv` **có** được đưa vào git. Bỏ qua thêm thư mục build của colcon và `.venv/`.
+- `.gitignore`: bỏ qua file `.npy` của từng frame (`predictions_out/*/depth_pred/`, khoảng 1,2 GB, tạo lại bằng `predict_dataset.py`). Ảnh panel của từng frame (3.608 ảnh JPG, khoảng 340 MB), ảnh overview, `metrics.csv` và `summary.csv` **có** trong git, nên clone về là xem được ngay. Bỏ qua thêm thư mục build của colcon và `.venv/`.
 - Bỏ khỏi git hai trọng số fine-tune `checkpoints/finetune_motion_aug/*.pt` (37 MB) vì chúng kém hơn bản EMA. File vẫn còn trên máy, `log.csv` vẫn được giữ trong git.
 - `demo_out/depth_0001.*` được thay bằng `demo_out/depth_5.*`.
 - Bỏ khỏi git các file `__pycache__/*.pyc` đã lỡ commit trước đó (file sinh tự động khi chạy Python).

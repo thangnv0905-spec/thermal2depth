@@ -2,8 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 
-# Generated depth images: keep summaries/overviews in git, not thousands of per-frame files
-predictions_out/*/panels/
+# Generated depth predictions: panels (JPG, ~340 MB), overviews and metrics are in git;
+# the float32 .npy depth maps (~1.2 GB) are not - regenerate them with predict_dataset.py
 predictions_out/*/depth_pred/
 
 # Fine-tuning experiment weights (worse than eff_liq_rat_64/best_model_ema.pt; see README)

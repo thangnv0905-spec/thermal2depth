@@ -113,7 +113,7 @@ python eval_weak.py --ckpt ema=checkpoints/eff_liq_rat_64/best_model_ema.pt   # 
 | Output | Content |
 |---|---|
 | `overview_<seq>.jpg` | 8 panels spread over the sequence: thermal, GT depth, predicted depth, \|error\| |
-| `<seq>/panels/<frame>.jpg` | one panel every `--stride` frames (not tracked in git) |
+| `<seq>/panels/<frame>.jpg` | one panel every `--stride` frames (tracked in git, ~340 MB in total) |
 | `<seq>/depth_pred/<frame>.npy` | predicted depth, float32, metres (not tracked in git) |
 | `<seq>/metrics.csv`, `summary.csv` | AbsRel, RMSE, MAE, δ1 per frame / per sequence |
 
