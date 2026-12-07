@@ -1,0 +1,12 @@
+{
+  "stride": 1,
+  "max_depth": 0.0,
+  "pstretch": false,
+  "clahe": false,
+  "seq_len": 5,
+  "height": 256,
+  "width": 320,
+  "temporal_ch": 128,
+  "liquid_hidden": 64,
+  "checkpoint": "E:\\RBs-thermal2depth-main\\checkpoints\\eff_liq_rat_64\\best_model.pt"
+}

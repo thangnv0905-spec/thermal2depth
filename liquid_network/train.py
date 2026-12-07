@@ -202,9 +202,9 @@ def train(model, train_loader, val_loader, optimizer, device, epochs, save_root,
 
             # Normalize outputs to a uniform view
             if isinstance(out, (list, tuple)) and len(out) == 4:
-                pred_list, _, meta, pred_seq = out
+                pred_list, x_norm_last, meta, pred_seq = out
             else:
-                pred_list, _, meta = out
+                pred_list, x_norm_last, meta = out
                 pred_seq = None
 
             # Primary prediction for loss: first scale head, squeeze channel dim -> (B, H, W)
@@ -222,7 +222,7 @@ def train(model, train_loader, val_loader, optimizer, device, epochs, save_root,
 
             # ------ Loss: spatial + optional temporal terms ------
             loss = combined_loss_seq(
-                pred, depth_gt, mask,
+                pred, depth_gt, mask, image=x_norm_last,
                 alpha=args.w_core, beta=args.w_ssim, gamma=args.w_smooth,
                 delta=args.w_berhu, theta=args.w_ordinal,
                 temporal_lambda=args.temporal_lambda,
@@ -291,15 +291,15 @@ def train(model, train_loader, val_loader, optimizer, device, epochs, save_root,
                 decode_all = False
                 out = model(thermal_seq, decode_all=decode_all)
                 if isinstance(out, (list, tuple)) and len(out) == 4:
-                    pred_list, _, _, pred_seq = out
+                    pred_list, x_norm_last, _, pred_seq = out
                 else:
-                    pred_list, _, _ = out
+                    pred_list, x_norm_last, _ = out
                     pred_seq = None
                 pred = pred_list[0].squeeze(1)
 
                 # Evaluate with the same spatial terms; temporal term not applied on val here
                 loss = combined_loss_seq(
-                    pred, depth_gt, mask,
+                    pred, depth_gt, mask, image=x_norm_last,
                     alpha=args.w_core, beta=args.w_ssim, gamma=args.w_smooth,
                     delta=args.w_berhu, theta=args.w_ordinal,
                     temporal_lambda=args.temporal_lambda,
@@ -410,11 +410,11 @@ if __name__ == "__main__":
     parser.add_argument("--full_seq", action="store_true", help="return full sequences for temporal loss training")
 
     # Loss weights (set one place; used for both train/val)
-    parser.add_argument("--w_core", type=float, default=1.0, help="core loss weight (SiLog or L1 depending on --no_silog)")
-    parser.add_argument("--w_ssim", type=float, default=0.15, help="SSIM loss weight (structure preservation)")
-    parser.add_argument("--w_smooth", type=float, default=0.10, help="edge-aware smoothness weight (regularization)")
-    parser.add_argument("--w_berhu", type=float, default=0.25, help="BerHu loss weight (robust depth residuals)")
-    parser.add_argument("--w_ordinal", type=float, default=0.00, help="ordinal ranking loss weight (monotonicity)")
+    parser.add_argument("--w_core", type=float, default=0.90, help="paper loss weight for SiLog core")
+    parser.add_argument("--w_ssim", type=float, default=0.40, help="paper loss weight for SSIM")
+    parser.add_argument("--w_smooth", type=float, default=0.10, help="paper loss weight for edge-aware smoothness")
+    parser.add_argument("--w_berhu", type=float, default=0.00, help="BerHu is not used in the paper loss")
+    parser.add_argument("--w_ordinal", type=float, default=0.10, help="paper loss weight for ordinal ranking")
     parser.add_argument("--no_silog", action="store_true", help="use L1 as core instead of SiLog")
 
     # Temporal loss (Liquid): enable via --full_seq and temporal_lambda > 0
@@ -423,6 +423,9 @@ if __name__ == "__main__":
 
     # Liquid-specific hyperparameters
     parser.add_argument("--liquid_hidden", type=int, default=64, help="number of hidden neurons in Liquid module")
+    parser.add_argument("--temporal_ch", type=int, default=128, help="feature width projected into Liquid")
+    parser.add_argument("--init_checkpoint", type=str, default=None,
+                        help="optional weights to initialize matching layers from")
 
     args = parser.parse_args()
 
@@ -477,11 +480,26 @@ if __name__ == "__main__":
     # - temporal_ch=128     : temporal feature width before Liquid
     # - use_prenorm=True    : learned/pre-defined normalization of thermal input
     # - liquid_hidden=...   : Liquid internal neuron count (capacity vs. speed)
-    model = get_model(pretrained=True, num_channel=1,
+    model = get_model(pretrained=(args.init_checkpoint is None), num_channel=1,
                       encoder_variant=args.encoder,
-                      sequence=True, temporal_ch=128,
+                      sequence=True, temporal_ch=args.temporal_ch,
                       use_prenorm=True,
                       liquid_hidden=args.liquid_hidden)
+    if args.init_checkpoint:
+        try:
+            initial = torch.load(args.init_checkpoint, map_location="cpu", weights_only=True)
+        except TypeError:
+            initial = torch.load(args.init_checkpoint, map_location="cpu")
+        if isinstance(initial, dict):
+            initial = initial.get("state_dict", initial.get("model_state_dict", initial))
+        initial = {(k[7:] if k.startswith("module.") else k): v
+                   for k, v in initial.items() if torch.is_tensor(v)}
+        current = model.state_dict()
+        matched = {k: v for k, v in initial.items()
+                   if k in current and current[k].shape == v.shape}
+        missing, unexpected = model.load_state_dict(matched, strict=False)
+        print(f"Initialized {len(matched)}/{len(current)} tensors from {args.init_checkpoint}")
+        print(f"Uninitialized tensors: {len(missing)}; skipped checkpoint tensors: {len(initial) - len(matched)}")
     report_trainable(model)
 
     # Adam with a fixed LR; scheduler handles adaptation over time

@@ -194,6 +194,7 @@ if __name__ == "__main__":
     parser.add_argument("--encoder", type=str, default="efficientnet_b0", help="Encoder variant")
     parser.add_argument("--prenorm", action="store_true", help="Enable PreNorm block (match training)")
     parser.add_argument("--liquid_hidden", type=int, default=64, help="Hidden neuron count for Liquid")
+    parser.add_argument("--temporal_ch", type=int, default=128, help="Feature width projected into Liquid")
     # Sequence / preprocessing
     parser.add_argument("--seq_len", type=int, default=5, help="sequence length")
     parser.add_argument("--stride", type=int, default=1, help="temporal stride")
@@ -215,7 +216,7 @@ if __name__ == "__main__":
     model = get_model(
         pretrained=False, num_channel=1,
         encoder_variant=args.encoder,
-        sequence=True, temporal_ch=128,
+        sequence=True, temporal_ch=args.temporal_ch,
         use_prenorm=args.prenorm,
         liquid_hidden=args.liquid_hidden
     )
@@ -260,7 +261,7 @@ if __name__ == "__main__":
         prenorm_enabled=args.prenorm
     )
 
-    print("\n📊 Average Test Set Results:")
+    print("\nAverage Test Set Results:")
     print(f"AbsRel: {abs_rel:.4f}")
     print(f"RMSE:   {rmse:.4f}")
     print(f"MAE:    {mae:.4f}")

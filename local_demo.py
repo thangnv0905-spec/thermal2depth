@@ -1,5 +1,6 @@
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -125,7 +126,7 @@ def main():
     parser.add_argument(
         "--checkpoint",
         type=str,
-        default=str(ROOT / "checkpoints" / "best_model_ema.pt")
+        default=str(ROOT / "checkpoints" / "eff_liq_rat_64" / "best_model.pt")
     )
 
     parser.add_argument(
@@ -164,7 +165,8 @@ def main():
             p for p in thermal_dir.iterdir()
             if p.suffix.lower() in extensions
         ],
-        key=lambda p: p.name
+        key=lambda p: [int(part) if part.isdigit() else part.lower()
+                       for part in re.split(r"(\d+)", p.name)]
     )
 
     if len(image_paths) < args.seq_len:
@@ -181,7 +183,7 @@ def main():
         num_channel=1,
         encoder_variant="efficientnet_b0",
         sequence=True,
-        temporal_ch=32,
+        temporal_ch=128,
         use_prenorm=True,
         liquid_hidden=64
     )

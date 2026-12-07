@@ -1,0 +1,15 @@
+room1
+room2_cold
+room_cold_cam
+zoom_bright_rotation
+zoom_close_rotation
+no_zoom_bright
+no_zoom_bright1
+no_zoom_dim
+zoom_hot_obj_dark_move
+zoom_hot_obj_dark_rot
+zoom_move_forward
+zoom_moving_around
+zoom_walking_far
+zoom_cold_camera_rotation
+room_cold_obj

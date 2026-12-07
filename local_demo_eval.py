@@ -1,6 +1,7 @@
 import argparse
 import csv
 import json
+import re
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -23,6 +24,22 @@ def sorted_thermal_files(folder: Path):
     return sorted(
         [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTS],
         key=lambda p: str(p)
+    )
+
+
+def natural_key(text):
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", text)]
+
+
+def pair_by_stem(seq: Path):
+    thermal = {p.stem: p for p in sorted_thermal_files(seq / "Thermal")}
+    depth = {p.stem: p for p in (seq / "Depth_T").glob("*.npy")}
+    common = sorted(set(thermal) & set(depth), key=natural_key)
+    return (
+        [thermal[s] for s in common],
+        [depth[s] for s in common],
+        len(thermal) - len(common),
+        len(depth) - len(common),
     )
 
 
@@ -172,14 +189,16 @@ def save_state(path: Path, sequence_dir: Path, next_start: int):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Each run evaluates the next 5 frames of a sequence and writes them to the output folder."
+        description="Each run evaluates the next 5 frames of a sequence (natural temporal order) and writes them to the output folder."
     )
     parser.add_argument("--sequence_dir", type=str, required=True)
     parser.add_argument(
         "--checkpoint",
         type=str,
-        default=str(ROOT / "checkpoints" / "best_model_ema.pt")
+        default=str(ROOT / "checkpoints" / "eff_liq_rat_64" / "best_model.pt")
     )
+    parser.add_argument("--temporal_ch", type=int, default=128)
+    parser.add_argument("--liquid_hidden", type=int, default=64)
     parser.add_argument("--output", type=str, default=str(ROOT / "demo_out_eval"))
     parser.add_argument("--seq_len", type=int, default=5)
     parser.add_argument("--chunk", type=int, default=5)
@@ -202,18 +221,16 @@ def main():
         if not required_path.exists():
             raise FileNotFoundError(f"Path does not exist: {required_path}")
 
-    thermal_files = sorted_thermal_files(source_thermal_dir)
-    depth_files = sorted(depth_dir.glob("*.npy"), key=lambda p: str(p))
-
-    if len(thermal_files) != len(depth_files):
-        raise RuntimeError(
-            "Thermal/Depth_T counts differ in this sequence: "
-            f"{len(thermal_files)} thermal vs {len(depth_files)} depth."
+    thermal_files, depth_files, extra_thermal, extra_depth = pair_by_stem(sequence_dir)
+    if extra_thermal or extra_depth:
+        print(
+            f"Warning: {extra_thermal} thermal and {extra_depth} depth files "
+            f"have no partner with the same name and are ignored."
         )
 
     total = len(thermal_files)
     if total == 0:
-        raise RuntimeError(f"No thermal images found in {source_thermal_dir}")
+        raise RuntimeError(f"No thermal/depth pair with the same file name in {sequence_dir}")
 
     pred_dir = output_dir / "depth_pred"
     gt_out_dir = output_dir / "depth_gt"
@@ -252,9 +269,9 @@ def main():
         num_channel=1,
         encoder_variant="efficientnet_b0",
         sequence=True,
-        temporal_ch=32,
+        temporal_ch=args.temporal_ch,
         use_prenorm=True,
-        liquid_hidden=64
+        liquid_hidden=args.liquid_hidden
     ).to(device)
 
     load_checkpoint(model, checkpoint_path, device)

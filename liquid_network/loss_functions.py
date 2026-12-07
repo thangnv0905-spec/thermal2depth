@@ -94,18 +94,37 @@ def berhu_loss(pred, gt, mask=None):
         berhu = berhu + ((l2**2 + c**2) / (2*c)).sum()
     return berhu / diff.numel()
 
-def ordinal_loss(pred, gt, mask=None, tau=0.15):
-    """
-    Simple ordinal penalty: encourages correct relative ordering locally.
-    Here: penalize sign disagreements of (pred - gt) within epsilon band.
-    """
-    diff = pred - gt
-    if mask is not None:
-        diff = diff[mask > 0]
-    if diff.numel() == 0:
+def ordinal_loss(pred, gt, mask=None, tau=0.15, num_pairs=4096):
+    """Pairwise ranking loss over valid pixels with sufficiently different GT depth."""
+    if pred.dim() == 4:
+        pred = pred.squeeze(1)
+    if gt.dim() == 4:
+        gt = gt.squeeze(1)
+    if mask is not None and mask.dim() == 4:
+        mask = mask.squeeze(1)
+
+    pred = pred.flatten(1)
+    gt = gt.flatten(1)
+    mask = (gt > 0) if mask is None else (mask.flatten(1) > 0) & (gt > 0)
+    batch_losses = []
+
+    for b in range(pred.shape[0]):
+        valid_idx = torch.nonzero(mask[b], as_tuple=False).squeeze(1)
+        if valid_idx.numel() < 2:
+            continue
+        count = min(num_pairs, max(256, valid_idx.numel()))
+        a = valid_idx[torch.randint(valid_idx.numel(), (count,), device=pred.device)]
+        c = valid_idx[torch.randint(valid_idx.numel(), (count,), device=pred.device)]
+        gt_delta = gt[b, a] - gt[b, c]
+        keep = gt_delta.abs() > tau
+        if keep.any():
+            rank = gt_delta[keep].sign()
+            pred_delta = pred[b, a[keep]] - pred[b, c[keep]]
+            batch_losses.append(F.softplus(-rank * pred_delta).mean())
+
+    if not batch_losses:
         return pred.new_tensor(0.0)
-    sign_mismatch = (diff.abs() > tau).float() * (diff.sign() < 0).float()
-    return sign_mismatch.mean()
+    return torch.stack(batch_losses).mean()
 
 # --------------------------------
 # Composite (frame-wise)
