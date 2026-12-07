@@ -426,6 +426,10 @@ if __name__ == "__main__":
     parser.add_argument("--temporal_ch", type=int, default=128, help="feature width projected into Liquid")
     parser.add_argument("--init_checkpoint", type=str, default=None,
                         help="optional weights to initialize matching layers from")
+    parser.add_argument("--max_frame_skip", type=int, default=1,
+                        help="sample a random temporal step in [1, N] per training clip (simulates fast motion)")
+    parser.add_argument("--aug_photometric", action="store_true",
+                        help="AGC gain/offset drift, motion blur and noise augmentation on training clips")
 
     args = parser.parse_args()
 
@@ -438,7 +442,9 @@ if __name__ == "__main__":
         return_last_only=not args.full_seq,
         use_percentile_stretch=args.pstretch, p_stretch=5.0,  # typical choice for thermal normalization
         use_clahe=args.clahe, clahe_clip=3.0,                 # clip-limit tuned for thermal contrast
-        augment_flip=True                                     # simple augmentation to improve generalization
+        augment_flip=True,                                    # simple augmentation to improve generalization
+        max_frame_skip=args.max_frame_skip,
+        augment_photometric=args.aug_photometric,
     )
     val_set = SequenceThermalDepthDataset(
         root_dir=args.root, list_file=args.val_list,

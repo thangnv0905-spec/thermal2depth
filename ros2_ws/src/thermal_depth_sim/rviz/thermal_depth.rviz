@@ -1,0 +1,146 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+    Help Height: 0
+    Property Tree Widget:
+      Expanded: ~
+      Splitter Ratio: 0.5
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 1
+      Plane Cell Count: 20
+      Reference Frame: <Fixed Frame>
+      Color: 160; 160; 164
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      Marker Scale: 0.5
+      Show Names: true
+      Show Axes: true
+      Show Arrows: false
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Predicted cloud
+      Enabled: true
+      Topic:
+        Value: /camera/points
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+      Style: Points
+      Size (Pixels): 2
+      Color Transformer: RGB8
+      Decay Time: 0
+      Position Transformer: XYZ
+      Use Fixed Frame: true
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Ground-truth cloud
+      Enabled: false
+      Topic:
+        Value: /camera/points_gt
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+      Style: Points
+      Size (Pixels): 2
+      Color Transformer: RGB8
+      Decay Time: 0
+      Position Transformer: XYZ
+    - Class: rviz_default_plugins/Path
+      Name: GT trajectory
+      Enabled: true
+      Topic:
+        Value: /camera/path
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+      Line Style: Lines
+      Color: 25; 255; 0
+      Alpha: 1
+    - Class: rviz_default_plugins/Image
+      Name: Thermal (raw)
+      Enabled: true
+      Topic:
+        Value: /thermal/image
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+      Normalize Range: false
+    - Class: rviz_default_plugins/Image
+      Name: Thermal refined (T-RefNet)
+      Enabled: true
+      Topic:
+        Value: /thermal/refined
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+      Normalize Range: true
+    - Class: rviz_default_plugins/Image
+      Name: Depth predicted
+      Enabled: true
+      Topic:
+        Value: /depth/predicted_color
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+      Normalize Range: false
+    - Class: rviz_default_plugins/Image
+      Name: Depth ground truth
+      Enabled: true
+      Topic:
+        Value: /depth/ground_truth_color
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+      Normalize Range: false
+    - Class: rviz_default_plugins/Image
+      Name: Abs error
+      Enabled: false
+      Topic:
+        Value: /depth/error_color
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+      Normalize Range: false
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: world
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+    - Class: rviz_default_plugins/FocusCamera
+    - Class: rviz_default_plugins/Measure
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Distance: 8
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 1
+      Pitch: 0.6
+      Yaw: 3.9
+      Target Frame: <Fixed Frame>
+    Saved: ~
+Window Geometry:
+  Width: 1600
+  Height: 950

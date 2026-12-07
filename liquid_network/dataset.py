@@ -87,6 +87,41 @@ def _make_mask(depth: np.ndarray) -> np.ndarray:
     return (depth > 0).astype(np.float32)
 
 
+def _motion_blur(img: np.ndarray, length: int, angle: float) -> np.ndarray:
+    k = np.zeros((length, length), np.float32)
+    k[length // 2, :] = 1.0
+    rot = cv2.getRotationMatrix2D((length / 2 - 0.5, length / 2 - 0.5), angle, 1.0)
+    k = cv2.warpAffine(k, rot, (length, length))
+    k /= max(k.sum(), 1e-6)
+    return cv2.filter2D(img, -1, k, borderType=cv2.BORDER_REFLECT)
+
+
+def _photometric_aug(seq: np.ndarray, rng) -> np.ndarray:
+    """Simulate thermal AGC / gain drift, motion blur and sensor noise on a (T,1,H,W) clip in [0,1].
+
+    The raw 14-bit frames only span ~0.01-0.05 of the [0,1] range, so offsets are kept small.
+    """
+    T = seq.shape[0]
+    mean = float(seq.mean())
+    gain = rng.uniform(0.8, 1.25)
+    offset = rng.uniform(-0.01, 0.01)
+    drift = rng.uniform(-0.003, 0.003)  # gradual per-frame AGC change inside the clip
+    blur = rng.random() < 0.3
+    length = rng.choice([3, 5, 7, 9])
+    angle = rng.uniform(0, 180)
+    noise = rng.uniform(0.0, 5e-4)
+    out = np.empty_like(seq)
+    for t in range(T):
+        f = seq[t, 0]
+        if blur:
+            f = _motion_blur(f, length, angle)
+        f = (f - mean) * gain + mean + offset + drift * t
+        if noise > 0:
+            f = f + np.random.normal(0.0, noise, f.shape).astype(np.float32)
+        out[t, 0] = np.clip(f, 0.0, 1.0)
+    return out
+
+
 class SequenceThermalDepthDataset(Dataset):
     """
     Expected directory layout per sequence folder:
@@ -110,6 +145,8 @@ class SequenceThermalDepthDataset(Dataset):
         clahe_clip: float = 3.0,
         augment_flip: bool = False,
         seed: int = 1337,
+        max_frame_skip: int = 1,
+        augment_photometric: bool = False,
     ):
         super().__init__()
         assert seq_len >= 1 and stride >= 1
@@ -124,6 +161,9 @@ class SequenceThermalDepthDataset(Dataset):
         self.use_clahe = use_clahe
         self.clahe_clip = clahe_clip
         self.augment_flip = augment_flip
+        # max_frame_skip > 1 samples a random temporal step per clip (simulates fast camera motion)
+        self.max_frame_skip = max(1, int(max_frame_skip))
+        self.augment_photometric = augment_photometric
 
         random.seed(seed)
 
@@ -180,7 +220,12 @@ class SequenceThermalDepthDataset(Dataset):
         n = min(len(th_list), len(dp_list))
 
         # Collect frame indices for this clip
-        inds = [start + k * self.stride for k in range(self.seq_len)]
+        if self.max_frame_skip > 1:
+            step = self.stride * random.randint(1, self.max_frame_skip)
+            end = min(start + (self.seq_len - 1) * step, n - 1)
+            inds = [max(0, end - (self.seq_len - 1 - k) * step) for k in range(self.seq_len)]
+        else:
+            inds = [start + k * self.stride for k in range(self.seq_len)]
         assert inds[-1] < n, "Clip index overflow (internal construction should prevent this)."
 
         thermals = []
@@ -202,6 +247,9 @@ class SequenceThermalDepthDataset(Dataset):
             thermal_seq = thermal_seq[..., ::-1].copy()  # flip width
             depth_seq = depth_seq[..., ::-1].copy()
             mask_seq = mask_seq[..., ::-1].copy()
+
+        if self.augment_photometric:
+            thermal_seq = _photometric_aug(thermal_seq, random)
 
         # To tensors
         thermal_seq_t = torch.from_numpy(thermal_seq.astype(np.float32))  # (T,1,H,W)

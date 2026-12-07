@@ -1,0 +1,52 @@
+train clips 59444 | val clips 242 | steps 3000
+[step 0] val AbsRel 0.0993 RMSE 0.5201 a1 0.9156 (initial)
+step 50/3000 loss 0.9027 lr 5.00e-05 elapsed 1.4 min, eta 82.9 min
+step 100/3000 loss 0.8307 lr 4.99e-05 elapsed 2.1 min, eta 61.8 min
+step 150/3000 loss 0.9145 lr 4.97e-05 elapsed 2.9 min, eta 54.3 min
+step 200/3000 loss 0.9676 lr 4.95e-05 elapsed 3.6 min, eta 50.1 min
+step 250/3000 loss 0.9491 lr 4.92e-05 elapsed 4.3 min, eta 47.3 min
+step 300/3000 loss 0.8753 lr 4.88e-05 elapsed 5.0 min, eta 45.2 min
+step 350/3000 loss 0.9434 lr 4.84e-05 elapsed 5.7 min, eta 43.5 min
+step 400/3000 loss 0.7941 lr 4.79e-05 elapsed 6.5 min, eta 42.1 min
+step 450/3000 loss 1.0289 lr 4.73e-05 elapsed 7.2 min, eta 40.8 min
+step 500/3000 loss 0.8681 lr 4.67e-05 elapsed 7.9 min, eta 39.6 min
+[step 500] val AbsRel 0.0992 RMSE 0.5223 a1 0.9138  <- best, saved
+step 550/3000 loss 0.8666 lr 4.60e-05 elapsed 9.8 min, eta 43.7 min
+step 600/3000 loss 0.8765 lr 4.53e-05 elapsed 10.5 min, eta 42.1 min
+step 650/3000 loss 0.8591 lr 4.45e-05 elapsed 11.3 min, eta 40.7 min
+step 700/3000 loss 0.8336 lr 4.37e-05 elapsed 12.0 min, eta 39.3 min
+step 750/3000 loss 0.8371 lr 4.28e-05 elapsed 12.7 min, eta 38.1 min
+step 800/3000 loss 0.8228 lr 4.19e-05 elapsed 13.4 min, eta 36.9 min
+step 850/3000 loss 0.8041 lr 4.09e-05 elapsed 14.2 min, eta 35.8 min
+step 900/3000 loss 0.9245 lr 3.99e-05 elapsed 14.9 min, eta 34.7 min
+step 950/3000 loss 0.8622 lr 3.88e-05 elapsed 15.6 min, eta 33.7 min
+step 1000/3000 loss 0.8989 lr 3.78e-05 elapsed 16.3 min, eta 32.6 min
+[step 1000] val AbsRel 0.0994 RMSE 0.5273 a1 0.9119
+step 1050/3000 loss 0.9311 lr 3.66e-05 elapsed 18.1 min, eta 33.7 min
+step 1100/3000 loss 0.7813 lr 3.55e-05 elapsed 18.9 min, eta 32.6 min
+step 1150/3000 loss 0.8455 lr 3.43e-05 elapsed 19.6 min, eta 31.5 min
+step 1200/3000 loss 0.8736 lr 3.31e-05 elapsed 20.3 min, eta 30.4 min
+step 1250/3000 loss 0.8651 lr 3.18e-05 elapsed 21.1 min, eta 29.6 min
+step 1300/3000 loss 0.9225 lr 3.06e-05 elapsed 22.1 min, eta 28.9 min
+step 1350/3000 loss 0.7987 lr 2.93e-05 elapsed 22.8 min, eta 27.9 min
+step 1400/3000 loss 0.8798 lr 2.81e-05 elapsed 23.5 min, eta 26.9 min
+step 1450/3000 loss 0.8702 lr 2.68e-05 elapsed 24.3 min, eta 25.9 min
+step 1500/3000 loss 0.8267 lr 2.55e-05 elapsed 25.0 min, eta 25.0 min
+[step 1500] val AbsRel 0.1002 RMSE 0.5342 a1 0.9098
+step 1550/3000 loss 0.9315 lr 2.42e-05 elapsed 26.7 min, eta 25.0 min
+step 1600/3000 loss 0.8446 lr 2.29e-05 elapsed 27.5 min, eta 24.0 min
+step 1650/3000 loss 0.9103 lr 2.17e-05 elapsed 28.2 min, eta 23.0 min
+step 1700/3000 loss 0.8328 lr 2.04e-05 elapsed 28.9 min, eta 22.1 min
+step 1750/3000 loss 0.8714 lr 1.92e-05 elapsed 29.6 min, eta 21.2 min
+step 1800/3000 loss 0.9195 lr 1.79e-05 elapsed 30.3 min, eta 20.2 min
+step 1850/3000 loss 0.8776 lr 1.67e-05 elapsed 31.0 min, eta 19.3 min
+step 1900/3000 loss 0.8948 lr 1.55e-05 elapsed 31.8 min, eta 18.4 min
+step 1950/3000 loss 0.7948 lr 1.44e-05 elapsed 32.5 min, eta 17.5 min
+step 2000/3000 loss 0.8150 lr 1.33e-05 elapsed 33.3 min, eta 16.7 min
+[step 2000] val AbsRel 0.1008 RMSE 0.5382 a1 0.9086
+step 2050/3000 loss 0.7557 lr 1.22e-05 elapsed 35.2 min, eta 16.3 min
+step 2100/3000 loss 0.8659 lr 1.11e-05 elapsed 36.1 min, eta 15.5 min
+step 2150/3000 loss 0.8479 lr 1.01e-05 elapsed 36.8 min, eta 14.6 min
+step 2200/3000 loss 0.8396 lr 9.11e-06 elapsed 37.6 min, eta 13.7 min
+step 2250/3000 loss 0.8570 lr 8.18e-06 elapsed 38.3 min, eta 12.8 min
+step 2300/3000 loss 0.7719 lr 7.29e-06 elapsed 39.0 min, eta 11.9 min
