@@ -2,6 +2,9 @@
 
 For each selected frame it writes one panel: thermal | GT depth | predicted depth | |error|,
 plus the raw prediction as float32 .npy (metres) and an overview grid per sequence.
+With --save_refined it also saves the T-RefNet (PreNormalizeNet) output and adds it to the panel:
+  <seq>/refined/<frame>.png           exactly like the author's results/*/thermal_prenorm (value*255, grey)
+  <seq>/refined_stretched/<frame>.png same image with a 2-98 % contrast stretch (easier to see)
 
 Examples:
     .venv/Scripts/python.exe predict_dataset.py --split test --stride 20
@@ -25,9 +28,14 @@ DEFAULT_ROOT = Path(os.environ.get(
     "T2D_DATA", r"C:\kagglehub\datasets\hrkanahin\thermal-to-depth-image-dataset\versions\2\dataset\train"))
 
 
-def thermal_to_u8(img):
-    lo, hi = np.percentile(img, 1), np.percentile(img, 99)
+def thermal_to_u8(img, lo_pct=1.0, hi_pct=99.0):
+    lo, hi = np.percentile(img, lo_pct), np.percentile(img, hi_pct)
     return (np.clip((img - lo) / (hi - lo + 1e-8), 0, 1) * 255).astype(np.uint8)
+
+
+def refined_to_u8(refined):
+    """Same conversion as liquid_network/test.py save_gray01 (thermal_prenorm in the author's results)."""
+    return (np.clip(refined, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
 
 
 def label(img, text):
@@ -37,7 +45,7 @@ def label(img, text):
     return out
 
 
-def make_panel(thermal, gt, pred, title):
+def make_panel(thermal, gt, pred, title, refined=None):
     valid = np.isfinite(gt) & (gt > 0)
     vals = gt[valid] if valid.any() else pred.ravel()
     lo, hi = float(np.percentile(vals, 2)), float(np.percentile(vals, 98))
@@ -54,8 +62,11 @@ def make_panel(thermal, gt, pred, title):
     err_vis = cv2.applyColorMap((np.clip(err / err_hi, 0, 1) * 255).astype(np.uint8), cv2.COLORMAP_TURBO)
     err_vis[~valid] = 0
 
-    row = np.concatenate([
-        label(th, "Thermal"),
+    cols = [label(th, "Thermal")]
+    if refined is not None:
+        ref = cv2.cvtColor(thermal_to_u8(refined, 2, 98), cv2.COLOR_GRAY2BGR)
+        cols.append(label(ref, f"T-RefNet [{refined.min():.2f}-{refined.max():.2f}]"))
+    row = np.concatenate(cols + [
         label(gt_vis, f"GT depth [{lo:.2f}-{hi:.2f} m]"),
         label(pred_vis, f"Predicted [{pred.min():.2f}-{pred.max():.2f} m]"),
         label(err_vis, f"|Error| (max {err_hi:.2f} m)"),
@@ -105,6 +116,8 @@ def main():
     ap.add_argument("--panel_format", choices=["jpg", "png"], default="jpg",
                     help="jpg is ~4x smaller; use png for lossless panels")
     ap.add_argument("--no_npy", action="store_true", help="do not save the float32 depth predictions")
+    ap.add_argument("--save_refined", action="store_true",
+                    help="save the T-RefNet output (refined/, refined_stretched/) and add it to the panels")
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -128,6 +141,9 @@ def main():
         (out / "panels").mkdir(parents=True, exist_ok=True)
         if not args.no_npy:
             (out / "depth_pred").mkdir(parents=True, exist_ok=True)
+        if args.save_refined:
+            (out / "refined").mkdir(parents=True, exist_ok=True)
+            (out / "refined_stretched").mkdir(parents=True, exist_ok=True)
 
         targets = list(range(0, len(thermal_files), args.stride))
         grid_pick = set(np.linspace(0, len(targets) - 1, min(args.grid, len(targets))).round().astype(int).tolist())
@@ -143,8 +159,9 @@ def main():
                 needed = sorted({j for t in batch_t for j in window(t)})
                 frames = {j: base.read_thermal_14bit(thermal_files[j], args.height, args.width) for j in needed}
                 x = torch.from_numpy(np.stack([np.stack([frames[j] for j in window(t)]) for t in batch_t]))
-                out_d = model(x[:, :, None].float().to(device), decode_all=False)[0]
+                out_d, refined_t = model(x[:, :, None].float().to(device), decode_all=False)[:2]
                 preds = (out_d[0] if isinstance(out_d, (list, tuple)) else out_d).squeeze(1).cpu().numpy()
+                refined_all = refined_t.squeeze(1).float().cpu().numpy()  # T-RefNet output of each last frame
 
                 for k, t in enumerate(batch_t):
                     pred = preds[k]
@@ -156,7 +173,11 @@ def main():
                     stem = thermal_files[t].stem
                     title = (f"{name} | frame {stem} ({t + 1}/{len(thermal_files)}) | "
                              f"AbsRel {m['abs_rel']:.3f}  RMSE {m['rmse']:.3f} m  d1 {m['delta1']:.3f}")
-                    panel = make_panel(frames[t], gt, pred, title)
+                    refined = refined_all[k] if args.save_refined else None
+                    if refined is not None:
+                        cv2.imwrite(str(out / "refined" / f"{stem}.png"), refined_to_u8(refined))
+                        cv2.imwrite(str(out / "refined_stretched" / f"{stem}.png"), thermal_to_u8(refined, 2, 98))
+                    panel = make_panel(frames[t], gt, pred, title, refined)
                     cv2.imwrite(str(out / "panels" / f"{stem}.{args.panel_format}"), panel, img_params)
                     if not args.no_npy:
                         np.save(out / "depth_pred" / f"{stem}.npy", pred.astype(np.float32))

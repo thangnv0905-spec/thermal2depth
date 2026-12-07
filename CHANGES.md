@@ -15,6 +15,10 @@ Tài liệu này ghi lại mọi chỉnh sửa trong đợt review: sửa gì, �
 
 ## 2. Bổ sung
 
+- `predict_dataset.py --save_refined`: lưu ảnh đầu ra của **T-RefNet** (`PreNormalizeNet`) và thêm cột "T-RefNet" vào panel, thành 5 cột:
+  - `refined/<frame>.png`: lưu đúng như `results/*/thermal_prenorm` của tác giả (giá trị [0,1] × 255, ảnh xám). Mình đã so với `results/rat_liq_64/thermal_prenorm`: hơn 98% pixel giống hệt, số còn lại chỉ lệch 1 mức xám do làm tròn. Điều này cũng xác nhận kết quả của tác giả được tạo bằng chính checkpoint `eff_liq_rat_64/best_model_ema.pt`.
+  - `refined_stretched/<frame>.png`: cùng ảnh đó nhưng kéo giãn độ tương phản 2–98%. Ảnh gốc của T-RefNet chỉ nằm trong khoảng hẹp (khoảng 0,46–0,84, phần lớn quanh 0,5), nên nếu lưu thẳng thì trông gần như xám trơn.
+
 - `liquid_network/dataset.py`, `liquid_network/train.py`: thêm augmentation tùy chọn `--max_frame_skip` (bỏ frame ngẫu nhiên để giả lập chuyển động nhanh) và `--aug_photometric` (trôi gain/offset kiểu AGC, mờ chuyển động, nhiễu). **Mặc định tắt**, nên lệnh train cũ cho kết quả như trước.
 - `liquid_network/finetune.py`: fine-tune ngắn, chạy được trên GPU 4 GB.
 - `eval_weak.py`: đánh giá nhiều checkpoint (kèm flip TTA nếu muốn) trên 8 chuỗi yếu.
@@ -60,6 +64,7 @@ Các thử nghiệm **không** giúp được:
 - Dataset có các frame nhiệt bị lặp liên tiếp (ví dụ `zoom_move_forward`: 1 = 2 = 3, 10 = 11). Lý do có thể là dữ liệu được ghi nhanh hơn tốc độ chụp của camera nhiệt.
 - `cam_T.txt` lưu ma trận K đã nhân 0,5 (K[2,2] = 0,5), nên phải chia cho K[2,2] trước khi dùng.
 - `poses_T.txt`: mỗi frame 1 pose, dạng ma trận 3×4 camera→world (kiểu KITTI). File không có ký tự xuống dòng ở cuối nên `wc -l` đếm thiếu 1 dòng.
+- Thư mục `results/` trên Kaggle là ảnh test của tác giả, tạo bằng `liquid_network/test.py` (`STRIDE=3`) trên 4 chuỗi test. Ảnh được **xếp theo thứ tự chữ cái** của tên file (1, 10, 100, 1000, …) vì code gốc sắp xếp bằng `files.sort()`. Dự án không dùng thư mục này.
 - `checkpoints/best_model_ema.pt` ở thư mục gốc có cấu hình **khác** (temporal_ch 32), dùng cho các script `diagnose_*`, `eval_fixed.py`, `scan_contrast.py`. Không dùng được thay cho `eff_liq_rat_64`.
 - Các kết quả cũ trong `eval_all_out/`, `eval_indoor_out/`, `eval_test_out/`, `demo_out_eval/` được tính bằng `best_model.pt` cũ và chưa được chạy lại.
 - Chuỗi `aggresive` vẫn yếu (AbsRel khoảng 0.31–0.34) do chuyển động camera quá mạnh so với dữ liệu train. Bài báo cũng nêu đây là hạn chế.

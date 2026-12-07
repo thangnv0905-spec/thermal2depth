@@ -104,7 +104,7 @@ pip install -r requirements-inference.txt
 export T2D_DATA=/path/to/thermal-to-depth-image-dataset/versions/2/dataset/train   # or pass --root
 
 python predict_dataset.py --split test --stride 20     # test sequences
-python predict_dataset.py --split all  --stride 20     # every sequence
+python predict_dataset.py --split all  --stride 20 --save_refined   # every sequence, + T-RefNet output
 python eval_weak.py --ckpt ema=checkpoints/eff_liq_rat_64/best_model_ema.pt   # metrics on the weak sequences
 ```
 
@@ -115,6 +115,8 @@ python eval_weak.py --ckpt ema=checkpoints/eff_liq_rat_64/best_model_ema.pt   # 
 | `overview_<seq>.jpg` | 8 panels spread over the sequence: thermal, GT depth, predicted depth, \|error\| |
 | `<seq>/panels/<frame>.jpg` | one panel every `--stride` frames (tracked in git, ~340 MB in total) |
 | `<seq>/depth_pred/<frame>.npy` | predicted depth, float32, metres (not tracked in git) |
+| `<seq>/refined/<frame>.png` | `--save_refined`: T-RefNet output saved exactly like the author's `results/*/thermal_prenorm` |
+| `<seq>/refined_stretched/<frame>.png` | `--save_refined`: same image with a 2–98 % contrast stretch; also added as a panel column |
 | `<seq>/metrics.csv`, `summary.csv` | AbsRel, RMSE, MAE, δ1 per frame / per sequence |
 
 **Checkpoint:** use `checkpoints/eff_liq_rat_64/best_model_ema.pt` (now the default everywhere).
