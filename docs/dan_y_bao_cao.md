@@ -101,7 +101,7 @@ Số trang ghi cho mỗi chương chỉ là ước lượng, tổng khoảng 60�
 
 3.5. **Visual odometry từ depth**
 - Thuật toán 5 bước: bỏ frame lặp → point cloud → ICP thô–mịn với bản đồ 3 keyframe, hàm Tukey → loại bước vô lý → thêm keyframe khi đi 40 cm hoặc quay 5°.
-- Viết dạng mã giả (Algorithm) như bài báo.
+- ✅ Mã giả (Algorithm) như bài báo. 📄 `docs/ma_gia_odometry.md` (3 thuật toán, lời giải thích, bản LaTeX).
 - ✅ Lưu đồ thuật toán. 📄 `docs/figures/luu_do_odometry.png` (bản vector: `.pdf`, `.svg`; vẽ lại bằng `docs/figures/make_odometry_flow.py`).
 - Tối ưu khi chạy luồng: bộ nhớ đệm đặc trưng encoder (mỗi frame chỉ encode một lần).
 - Xử lý **đứt bản ghi**: phát hiện từ VICON, đặt lại quỹ đạo (re-anchor), chấm theo từng đoạn.
