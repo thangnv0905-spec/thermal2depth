@@ -3,7 +3,8 @@
 Published topics (defaults):
   /thermal/image             sensor_msgs/Image        mono8   raw thermal, percentile-stretched for viewing
   /thermal/image_raw         sensor_msgs/Image        mono16  original 14/16-bit frame
-  /thermal/refined           sensor_msgs/Image        mono8   T-RefNet (PreNormalizeNet) output
+  /thermal/refined           sensor_msgs/Image        mono8   T-RefNet (PreNormalizeNet) output, contrast-stretched
+                                                     (refined_stretch:=false: raw value x255, nearly flat grey)
   /depth/predicted           sensor_msgs/Image        32FC1   predicted depth, metres
   /depth/predicted_color     sensor_msgs/Image        bgr8    predicted depth, inferno colour map
   /depth/ground_truth        sensor_msgs/Image        32FC1   Depth_T, metres (evaluation only)
@@ -110,6 +111,8 @@ class ThermalDepthSim(Node):
         p("width", 320)
         p("temporal_ch", 128)
         p("liquid_hidden", 64)
+        p("encoder_cache", True)       # encode only the newest frame, reuse the others (same output, ~2.5x faster)
+        p("refined_stretch", True)     # percentile-stretch the T-RefNet image for viewing
         p("cloud_stride", 2)           # take every N-th pixel for the point cloud
         p("cloud_color", "thermal")    # thermal | depth
         p("max_depth", 10.0)
@@ -156,7 +159,8 @@ class ThermalDepthSim(Node):
         self.get_logger().info(f"Loading model {ckpt} ...")
         self.est = core.DepthEstimator(repo, ckpt, device=g("device"), seq_len=g("seq_len"),
                                        height=self.H, width=self.W, temporal_ch=g("temporal_ch"),
-                                       liquid_hidden=g("liquid_hidden"))
+                                       liquid_hidden=g("liquid_hidden"), cache=bool(g("encoder_cache")))
+        self.refined_stretch = bool(g("refined_stretch"))
         self.get_logger().info(
             f"Sequence {self.seq.dir.name}: {len(self.seq)} frames, poses={'yes' if self.seq.poses is not None else 'no'}, "
             f"device={self.est.device}, K=fx {self.K[0, 0]:.1f} fy {self.K[1, 1]:.1f} cx {self.K[0, 2]:.1f} cy {self.K[1, 2]:.1f}")
@@ -273,7 +277,9 @@ class ThermalDepthSim(Node):
         thermal_u8 = core.to_u8_percentile(frame01)
         self.pub["thermal"].publish(image_msg(hdr, thermal_u8, "mono8"))
         self.pub["thermal_raw"].publish(image_msg(hdr, raw_rs.astype(np.uint16), "mono16"))
-        self.pub["refined"].publish(image_msg(hdr, (np.clip(refined, 0, 1) * 255).astype(np.uint8), "mono8"))
+        refined_u8 = (core.refined_to_u8(refined) if self.refined_stretch
+                      else (np.clip(refined, 0, 1) * 255).astype(np.uint8))
+        self.pub["refined"].publish(image_msg(hdr, refined_u8, "mono8"))
         self.pub["depth"].publish(image_msg(hdr, depth, "32FC1"))
         self.pub["depth_color"].publish(image_msg(hdr, core.colorize_depth(depth, self.vis_min, self.vis_max), "bgr8"))
         self.pub_info.publish(self.camera_info(hdr))

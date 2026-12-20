@@ -154,10 +154,18 @@ def scale_intrinsics(K, src_hw, dst_hw):
 # Model
 # --------------------------------------------------------------------------------------------
 class DepthEstimator:
-    """Wraps DispNetSeq from liquid_network/. Keeps a sliding window of the last seq_len frames."""
+    """Wraps DispNetSeq from liquid_network/ for streaming, one frame at a time.
+
+    The network sees the last seq_len frames. Running T-RefNet + encoder on all of them at every step
+    (what DispNetSeq.forward does) repeats seq_len-1 encoder passes per frame, so the per-frame encoder
+    bottleneck (after proj_in) is cached and only the newest frame goes through the encoder; the
+    temporal block and decoder then run exactly as in DispNetSeq.forward(x, decode_all=False). In eval
+    mode (BatchNorm frozen) every frame is encoded independently, so the result is the same as the
+    full-window forward pass. cache=False runs the original full-window path.
+    """
 
     def __init__(self, repo_root, checkpoint, device="auto", seq_len=5, height=256, width=320,
-                 temporal_ch=128, liquid_hidden=64, encoder="efficientnet_b0"):
+                 temporal_ch=128, liquid_hidden=64, encoder="efficientnet_b0", cache=True):
         import torch
         self.torch = torch
         liquid_dir = Path(repo_root) / "liquid_network"
@@ -171,6 +179,7 @@ class DepthEstimator:
             device = "cuda" if torch.cuda.is_available() else "cpu"
         self.device = torch.device(device)
         self.seq_len, self.height, self.width = int(seq_len), int(height), int(width)
+        self.cache = bool(cache)
 
         self.model = get_model(pretrained=False, num_channel=1, encoder_variant=encoder, sequence=True,
                                temporal_ch=int(temporal_ch), use_prenorm=True,
@@ -181,27 +190,43 @@ class DepthEstimator:
         state = {(k[7:] if k.startswith("module.") else k): v for k, v in state.items()}
         self.model.load_state_dict(state, strict=True)
         self.model.eval()
-        self.window = deque(maxlen=self.seq_len)
+        self.window = deque(maxlen=self.seq_len)       # normalised frames (cache=False)
+        self.bottlenecks = deque(maxlen=self.seq_len)  # proj_in(encoder bottleneck) per frame (cache=True)
 
     def reset(self):
         self.window.clear()
+        self.bottlenecks.clear()
 
     def step(self, frame01):
         """Push one normalised frame (H,W in [0,1]); returns (refined, depth) for that frame.
 
-        refined = T-RefNet (PreNormalizeNet) output of the newest frame, values in [0,1]
+        refined = T-RefNet (PreNormalizeNet) output of the newest frame (raw values, a narrow band
+                  around 0.57: use refined_to_u8() to look at it)
         depth   = predicted depth in metres, float32 (H,W)
         Until seq_len frames have arrived, the window is padded with the oldest frame.
         """
         torch = self.torch
-        self.window.append(frame01.astype(np.float32))
-        frames = list(self.window)
-        while len(frames) < self.seq_len:
-            frames.insert(0, frames[0])
-        x = torch.from_numpy(np.stack(frames))[None, :, None].to(self.device)  # [1,T,1,H,W]
+        x = torch.from_numpy(frame01.astype(np.float32))[None, None].to(self.device)  # [1,1,H,W]
         with torch.no_grad():
-            depth_list, refined, *_ = self.model(x, decode_all=False)
-        depth = depth_list[0] if isinstance(depth_list, (list, tuple)) else depth_list
+            if self.cache:
+                m = self.model
+                refined = m.normalize(x)
+                feats = m.encoder(refined)
+                self.bottlenecks.append(m.proj_in(feats[-1]))
+                seq = list(self.bottlenecks)
+                while len(seq) < self.seq_len:
+                    seq.insert(0, seq[0])
+                y = m.temporal(torch.stack(seq, dim=1))             # [1,1,Ch,Hb,Wb]
+                feats = list(feats)
+                feats[-1] = m.proj_out(y.squeeze(1))
+                depth = m.decoder(feats)[0]
+            else:
+                self.window.append(x[0])
+                frames = list(self.window)
+                while len(frames) < self.seq_len:
+                    frames.insert(0, frames[0])
+                depth_list, refined, *_ = self.model(torch.stack(frames)[None], decode_all=False)
+                depth = depth_list[0] if isinstance(depth_list, (list, tuple)) else depth_list
         depth = depth.squeeze().float().cpu().numpy()
         refined = refined.squeeze().float().cpu().numpy()
         if depth.shape != (self.height, self.width):
@@ -243,6 +268,18 @@ def depth_metrics(gt, pred):
 def to_u8_percentile(img, lo_pct=1.0, hi_pct=99.0):
     lo, hi = np.percentile(img, lo_pct), np.percentile(img, hi_pct)
     return (np.clip((img - lo) / (hi - lo + 1e-8), 0, 1) * 255).astype(np.uint8)
+
+
+def refined_to_u8(refined, border=4, lo_pct=1.0, hi_pct=99.0):
+    """T-RefNet output -> mono8 for viewing.
+
+    Its values sit in a narrow band (about 0.566-0.583), so x255 gives a flat grey image; stretch it
+    between percentiles instead. The outermost pixels are much brighter (convolution padding), so the
+    percentiles are taken inside a `border`-pixel margin.
+    """
+    inner = refined[border:-border, border:-border] if border > 0 and min(refined.shape) > 4 * border else refined
+    lo, hi = np.percentile(inner, lo_pct), np.percentile(inner, hi_pct)
+    return (np.clip((refined - lo) / (hi - lo + 1e-8), 0, 1) * 255).astype(np.uint8)
 
 
 def colorize_depth(depth, d_min, d_max, invalid_black=True):

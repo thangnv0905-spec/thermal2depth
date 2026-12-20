@@ -36,6 +36,8 @@ def generate_launch_description():
         "odom_local_map": "3",
         "odom_reanchor": "false",
         "cloud_frame": "gt",
+        "encoder_cache": "true",
+        "refined_stretch": "true",
         "rviz": "true",
     }
     decls = [DeclareLaunchArgument(k, default_value=v) for k, v in args.items()]
@@ -49,7 +51,8 @@ def generate_launch_description():
 
     from launch_ros.parameter_descriptions import ParameterValue
     params = {k: ParameterValue(v, value_type=typed[k]) if k in typed else
-              (ParameterValue(v, value_type=bool) if k in ("loop", "publish_gt_cloud", "save_npy", "odom", "odom_reanchor") else
+              (ParameterValue(v, value_type=bool) if k in ("loop", "publish_gt_cloud", "save_npy", "odom", "odom_reanchor",
+                                                                 "encoder_cache", "refined_stretch") else
                ParameterValue(v, value_type=str))
               for k, v in params.items()}
 
