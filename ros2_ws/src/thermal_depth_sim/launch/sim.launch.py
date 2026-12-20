@@ -29,10 +29,17 @@ def generate_launch_description():
         "publish_gt_cloud": "false",
         "output_dir": "",
         "save_npy": "false",
+        "pose_convention": "body",
+        "pose_offset": "1",
+        "odom": "false",
+        "odom_method": "icp",
+        "odom_local_map": "3",
+        "odom_reanchor": "false",
+        "cloud_frame": "gt",
         "rviz": "true",
     }
     decls = [DeclareLaunchArgument(k, default_value=v) for k, v in args.items()]
-    typed = {"rate": float, "start": int, "end": int, "cloud_stride": int}
+    typed = {"rate": float, "start": int, "end": int, "cloud_stride": int, "pose_offset": int, "odom_local_map": int}
 
     params = {}
     for k in args:
@@ -42,7 +49,7 @@ def generate_launch_description():
 
     from launch_ros.parameter_descriptions import ParameterValue
     params = {k: ParameterValue(v, value_type=typed[k]) if k in typed else
-              (ParameterValue(v, value_type=bool) if k in ("loop", "publish_gt_cloud", "save_npy") else
+              (ParameterValue(v, value_type=bool) if k in ("loop", "publish_gt_cloud", "save_npy", "odom", "odom_reanchor") else
                ParameterValue(v, value_type=str))
               for k, v in params.items()}
 

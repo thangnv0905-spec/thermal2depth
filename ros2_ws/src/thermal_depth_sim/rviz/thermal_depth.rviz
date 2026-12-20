@@ -65,6 +65,27 @@ Visualization Manager:
       Line Style: Lines
       Color: 25; 255; 0
       Alpha: 1
+    - Class: rviz_default_plugins/Path
+      Name: Odometry trajectory
+      Enabled: true
+      Topic:
+        Value: /odom/path
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+      Line Style: Lines
+      Color: 255; 40; 40
+      Alpha: 1
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Odometry segments (re-anchored)
+      Enabled: true
+      Topic:
+        Value: /odom/segments
+        Depth: 5
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
     - Class: rviz_default_plugins/Image
       Name: Thermal (raw)
       Enabled: true

@@ -17,6 +17,35 @@ import numpy as np
 
 IMAGE_EXTS = (".png", ".tif", ".tiff", ".jpg", ".jpeg")
 
+# poses_T.txt stores the pose of the camera *body* (VICON rigid body) in ROS convention
+# (x forward, y left, z up), not of the optical frame (x right, y down, z forward) used by the depth
+# maps and back-projection. Columns of the rotation = optical axes expressed in the body frame.
+#
+# BODY_AXES_FROM_OPTICAL is the pure axis permutation. BODY_FROM_OPTICAL is the hand-eye calibration
+# (B X = X A, depth odometry vs VICON relative motions, 2561 motion pairs from the train sequences
+# zoom_hot_obj_dark_move, zoom_walking_far, no_zoom_dim, zoom_move_forward): the optical centre sits
+# ~20 cm behind and 8 cm to the right of the VICON body origin, and the camera is tilted ~2.8 deg.
+# On the held-out sequences (zoom_sixdof_bright, no_zoom_dark) it lowers the 20-frame relative
+# translation error by 15-25 % compared with the permutation alone.
+BODY_AXES_FROM_OPTICAL = np.array([[0.0, 0.0, 1.0, 0.0],
+                                   [-1.0, 0.0, 0.0, 0.0],
+                                   [0.0, -1.0, 0.0, 0.0],
+                                   [0.0, 0.0, 0.0, 1.0]])
+
+
+def _calibrated_extrinsic():
+    T = np.array([[0.00823, -0.04595, 0.99891, -0.19955],
+                  [-0.99990, 0.01149, 0.00877, -0.08241],
+                  [-0.01188, -0.99888, -0.04585, 0.02897],
+                  [0.0, 0.0, 0.0, 1.0]])
+    U, _, Vt = np.linalg.svd(T[:3, :3])          # re-orthonormalise the rounded rotation
+    T[:3, :3] = U @ Vt
+    return T
+
+
+BODY_FROM_OPTICAL = _calibrated_extrinsic()
+POSE_CONVENTIONS = {"body": BODY_FROM_OPTICAL, "body_axes": BODY_AXES_FROM_OPTICAL, "optical": np.eye(4)}
+
 
 def natural_key(text):
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", str(text))]
@@ -32,7 +61,7 @@ class ThermalSequence:
     never by plain string order.
     """
 
-    def __init__(self, seq_dir, pose_offset=0):
+    def __init__(self, seq_dir, pose_offset=0, pose_convention="body"):
         self.dir = Path(seq_dir)
         th_dir, dp_dir = self.dir / "Thermal", self.dir / "Depth_T"
         if not th_dir.is_dir():
@@ -49,6 +78,9 @@ class ThermalSequence:
         self.K = self._read_intrinsics(self.dir / "cam_T.txt")
         self.poses = self._read_poses(self.dir / "poses_T.txt")
         self.pose_offset = int(pose_offset)
+        if pose_convention not in POSE_CONVENTIONS:
+            raise ValueError(f"pose_convention must be one of {sorted(POSE_CONVENTIONS)}, got {pose_convention!r}")
+        self.pose_convention = pose_convention
 
     def __len__(self):
         return len(self.stems)
@@ -62,7 +94,7 @@ class ThermalSequence:
 
     @staticmethod
     def _read_poses(path):
-        """KITTI-style 3x4 rows -> list of 4x4 camera-to-world matrices."""
+        """3x4 rows (row-major [R | t]) -> array of 4x4 body-to-world matrices, as stored in the file."""
         if not path.is_file():
             return None
         rows = np.loadtxt(path).reshape(-1, 12)
@@ -71,7 +103,11 @@ class ThermalSequence:
         return poses
 
     def pose(self, idx):
-        """Pose for frame idx (None if the sequence has no poses).
+        """Camera-to-world pose of the optical frame for frame idx (None if the sequence has no poses).
+
+        pose_convention="body" (default): the stored body pose times the calibrated BODY_FROM_OPTICAL
+        (x right, y down, z forward, at the optical centre); "body_axes": axis permutation only;
+        "optical": the stored matrix unchanged (old behaviour).
 
         poses_T.txt has one row fewer than the number of frames; pose_offset decides whether row k
         belongs to frame k (offset 0) or frame k+1 (offset 1). Out-of-range indices are clamped.
@@ -79,7 +115,7 @@ class ThermalSequence:
         if self.poses is None:
             return None
         k = int(np.clip(idx - self.pose_offset, 0, len(self.poses) - 1))
-        return self.poses[k]
+        return self.poses[k] @ POSE_CONVENTIONS[self.pose_convention]
 
     def read_raw(self, idx):
         img = cv2.imread(str(self.thermal_paths[idx]), cv2.IMREAD_UNCHANGED)
