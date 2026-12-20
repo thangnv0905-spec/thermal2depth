@@ -82,7 +82,7 @@ Số trang ghi cho mỗi chương chỉ là ước lượng, tổng khoảng 60�
 ## Chương 3. Thiết kế và xây dựng hệ thống (12–15 trang)
 
 3.1. **Tổng quan kiến trúc**
-- 🟡 Sơ đồ hệ thống: ảnh nhiệt 14-bit → T-RefNet → mạng depth (clip 5 frame) → depth → point cloud và odometry → RViz2.
+- ✅ Sơ đồ hệ thống. 📄 `docs/figures/so_do_kien_truc.png` (bản vector: `.pdf`, `.svg`; vẽ lại bằng `docs/figures/make_architecture.py`).
 
 3.2. **Dữ liệu**
 - Dataset thermal-to-depth: FLIR Boson+ 640×512, depth căn theo ảnh nhiệt, VICON.
@@ -102,6 +102,7 @@ Số trang ghi cho mỗi chương chỉ là ước lượng, tổng khoảng 60�
 3.5. **Visual odometry từ depth**
 - Thuật toán 5 bước: bỏ frame lặp → point cloud → ICP thô–mịn với bản đồ 3 keyframe, hàm Tukey → loại bước vô lý → thêm keyframe khi đi 40 cm hoặc quay 5°.
 - Viết dạng mã giả (Algorithm) như bài báo.
+- ✅ Lưu đồ thuật toán. 📄 `docs/figures/luu_do_odometry.png` (bản vector: `.pdf`, `.svg`; vẽ lại bằng `docs/figures/make_odometry_flow.py`).
 - Tối ưu khi chạy luồng: bộ nhớ đệm đặc trưng encoder (mỗi frame chỉ encode một lần).
 - Xử lý **đứt bản ghi**: phát hiện từ VICON, đặt lại quỹ đạo (re-anchor), chấm theo từng đoạn.
 - 📄 `ros2_ws/src/thermal_depth_sim/thermal_depth_sim/odometry.py`.
@@ -205,8 +206,8 @@ Lấy từ danh sách tham khảo của bài báo ([11] ORB-SLAM3, [13] Shin, [2
 
 | # | Việc | Dùng ở |
 |---|---|---|
-| 1 | Sơ đồ kiến trúc hệ thống | 3.1 |
-| 2 | Sơ đồ thuật toán odometry (lưu đồ hoặc mã giả) | 3.5 |
+| 1 | ~~Sơ đồ kiến trúc hệ thống~~ (đã có) | 3.1 |
+| 2 | ~~Sơ đồ thuật toán odometry (lưu đồ)~~ (đã có) | 3.5 |
 | 3 | Ảnh chụp RViz2 (2–3 ảnh) | 4.4 |
 | 4 | ~~Bảng tốc độ toàn hệ thống~~ (đã có) | 4.4 |
 | 5 | Hình quỹ đạo chọn lọc: `no_zoom_dark2`, `zoom_walking_far`, `zoom_hot_obj_dark_move` | 4.5 |
