@@ -75,6 +75,22 @@ source install/setup.zsh
 
 ## 2. Chạy mô phỏng
 
+### Cách nhanh nhất: `run_demo.sh`
+
+Script ở thư mục gốc repo tự `source` ROS 2, venv và workspace, tự gỡ các biến môi trường snap làm RViz2 crash,
+rồi chạy node, odometry và RViz2:
+
+```zsh
+cd ~/thermal_slam/thermal2depth
+./run_demo.sh --list                               # 15 chuỗi có VICON
+./run_demo.sh                                      # no_zoom_dark2, mạng gốc, odometry thuần (không re-anchor)
+./run_demo.sh zoom_walking_far                     # chuỗi khác, có re-anchor ở chỗ đứt bản ghi
+./run_demo.sh zoom_hot_obj_dark_rot ft             # dùng checkpoint fine-tune C-1000
+./run_demo.sh zoom_walking_far base end:=1500 rate:=8.0   # thêm tham số launch bất kỳ
+```
+
+### Chạy thủ công
+
 Mỗi terminal mới cần:
 
 ```zsh
@@ -100,7 +116,7 @@ Các tham số hay dùng:
 | `checkpoint` | `checkpoints/eff_liq_rat_64/best_model_ema.pt` | Đường dẫn tương đối theo repo, hoặc đường dẫn tuyệt đối |
 | `repo_root` | tự dò | Thư mục chứa `liquid_network/` (hoặc đặt biến môi trường `T2D_REPO`) |
 | `device` | `auto` | `cuda` / `cpu` |
-| `rate` | `5.0` | Số frame publish mỗi giây; đặt thấp hơn FPS mà model đạt được |
+| `rate` | `5.0` | Số frame publish mỗi giây; đặt thấp hơn FPS mà hệ thống đạt được (khoảng 10 FPS trên Quadro M1200, xem mục 4) |
 | `start`, `end` | `0`, `-1` | Chạy một đoạn của chuỗi |
 | `loop` | `true` | Chạy lại từ đầu khi hết chuỗi |
 | `cloud_stride` | `2` | Lấy 1 pixel trên mỗi N pixel cho point cloud (1 = đầy đủ, 81.920 điểm) |
@@ -116,6 +132,8 @@ Các tham số hay dùng:
 | `odom_local_map` | `3` | Số keyframe trong bản đồ cục bộ của odometry (1 = chỉ keyframe gần nhất) |
 | `odom_reanchor` | `false` | Sau mỗi chỗ **đứt bản ghi** (mất frame / VICON mất dấu), đặt lại đường đỏ về VICON; các đoạn cũ giữ lại trên `/odom/segments` (đỏ) với chấm vàng ở chỗ đặt lại. Công cụ quan sát: khi bật, đường đỏ không còn là quỹ đạo tự tính thuần tuý |
 | `cloud_frame` | `gt` | Gắn point cloud vào pose VICON (`gt`) hay pose odometry (`odom`) |
+| `encoder_cache` | `true` | Chỉ chạy encoder cho frame mới, dùng lại đặc trưng của 4 frame trước. Kết quả giống hệt (lệch < 0,03 mm), mạng nhanh gấp 2,7 lần (127 → 46 ms). `false` = chạy lại cả cửa sổ 5 frame như code gốc |
+| `refined_stretch` | `true` | Kéo giãn độ tương phản ảnh T-RefNet khi hiển thị. Giá trị gốc chỉ nằm trong khoảng 0,566–0,583, nhân 255 thì gần như xám trơn |
 
 Chuỗi có `poses_T.txt` (15 chuỗi, ví dụ `no_zoom_dark2`, `zoom_move_forward`, `zoom_walking_far`) sẽ hiện
 cả trục camera di chuyển và quỹ đạo. Chuỗi không có pose (ví dụ `room1`, `aggresive`) thì camera đứng yên tại gốc `world`.
@@ -263,7 +281,7 @@ Nhận xét:
 File cấu hình `rviz/thermal_depth.rviz` đã dựng sẵn:
 - Fixed Frame: `world`
 - Grid, TF, đám mây điểm dự đoán, quỹ đạo GT
-- 4 khung ảnh: Thermal, T-RefNet, Depth dự đoán, Depth GT. Khung Abs error và Ground-truth cloud đang tắt, bật bằng checkbox.
+- 4 khung ảnh: Thermal, T-RefNet (đã kéo giãn độ tương phản), Depth dự đoán, Depth GT. Khung Abs error và Ground-truth cloud đang tắt, bật bằng checkbox.
 
 Mẹo:
 - Muốn point cloud **tích luỹ thành bản đồ** khi camera di chuyển: ở display *Predicted cloud*, đặt `Decay Time` = 5–30 (giây).
@@ -282,6 +300,20 @@ ros2 bag record -o ~/t2d_bag /thermal/image /thermal/refined /depth/predicted /d
 ```
 
 Trong terminal của node, cứ 20 frame sẽ in một dòng: thời gian suy luận (ms), FPS tối đa của model, FPS publish và AbsRel trung bình.
+
+Tốc độ đo trên Quadro M1200 (`no_zoom_dark2`, 200 frame, `rate:=0`, có odometry, không mở RViz):
+
+| | Mạng (ms) | Odometry (ms) | Tổng mỗi frame (ms) | FPS cả hệ thống |
+|---|---|---|---|---|
+| Chạy lại cả cửa sổ 5 frame (`encoder_cache:=false`) | 135 | 27 | 180 | 5,6 |
+| Bộ nhớ đệm encoder (mặc định) | 49 | 26 | 92 | 10,8 |
+
+Kiểm thử tự động (không cần ROS, khoảng 7 giây). Gồm 19 test: đọc dữ liệu, quy ước pose, chiếu point cloud,
+các chỉ số, bộ nhớ đệm encoder so với bản gốc, và odometry trên một căn phòng giả có chuyển động biết trước.
+
+```zsh
+~/t2d_venv/bin/python -m pytest ros2_ws/src/thermal_depth_sim/test -q
+```
 
 ## 5. Những điểm đã xác minh từ mã nguồn và dữ liệu (mục 9 của kế hoạch)
 

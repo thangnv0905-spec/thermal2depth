@@ -27,6 +27,13 @@ Tài liệu này ghi lại mọi chỉnh sửa trong đợt review: sửa gì, �
 - `ros2_ws/`: package ROS 2 Jazzy `thermal_depth_sim` để mô phỏng trên RViz2 (xem `ros2_ws/README.md`).
 - Visual odometry từ depth dự đoán: `ros2_ws/src/thermal_depth_sim/thermal_depth_sim/odometry.py` (ICP point-to-plane theo keyframe, Open3D), bật trong node bằng `odom:=true` (đường đỏ `/odom/path` trong RViz), và `eval_odometry.py` để đo ATE/drift so với VICON.
 
+- Mô phỏng ROS 2 (đợt rà soát thứ hai):
+  - **Bộ nhớ đệm encoder** (`core.DepthEstimator`, tham số `encoder_cache`): mỗi frame chỉ chạy T-RefNet và encoder một lần, lưu đặc trưng bottleneck của 5 frame gần nhất. Depth giống hệt (lệch tối đa 2,6·10⁻⁵ m trên 80 frame thật). Mạng giảm 127 → 46 ms; cả hệ thống tăng 5,6 → 10,8 FPS.
+  - **Ảnh T-RefNet trên RViz** được kéo giãn theo phân vị (`core.refined_to_u8`, tham số `refined_stretch`). Trước đây ảnh gần như xám trơn: độ lệch chuẩn 6,6 so với 52,8 hiện nay.
+  - `run_demo.sh`: chạy demo bằng một lệnh.
+  - 19 kiểm thử pytest trong `ros2_ws/src/thermal_depth_sim/test/`.
+  - `requirements-inference.txt` thêm `open3d`, `matplotlib`, `pytest`.
+
 ## 3. Thay đổi trong git
 
 - `.gitignore`: bỏ qua file `.npy` của từng frame (`predictions_out/*/depth_pred/`, khoảng 1,2 GB, tạo lại bằng `predict_dataset.py`). Ảnh panel của từng frame (3.608 ảnh JPG, khoảng 340 MB), ảnh overview, `metrics.csv` và `summary.csv` **có** trong git, nên clone về là xem được ngay. Bỏ qua thêm thư mục build của colcon và `.venv/`.
@@ -130,7 +137,8 @@ Bài báo không ghi Bảng II chấm trên tập nào. Chấm lại `eff_liq_ra
 | Fine-tune | `liquid_network/finetune.py` (motion aug), `finetune_geo.py` + `geo_losses.py` (nhất quán hình học) | Thử nghiệm, cả hai đều **không** tốt hơn `eff_liq_rat_64` |
 | Odometry | `eval_odometry.py`, `sweep_odometry.py`, `tune_odometry.py`, `precompute_depth.py` | Chấm odometry với VICON, so nhiều cấu hình, dò tham số trên train, tạo cache depth |
 | ROS 2 | `ros2_ws/src/thermal_depth_sim/` | Mô phỏng và RViz2, xem `ros2_ws/README.md` |
-| Demo | `local_demo.py`, `local_demo_eval.py`, `liquid_network/infer_one.py` | Chạy nhanh trên một chuỗi |
+| Demo | `run_demo.sh` (RViz2 + odometry, một lệnh), `local_demo.py`, `local_demo_eval.py`, `liquid_network/infer_one.py` | Chạy nhanh trên một chuỗi |
+| Kiểm thử | `ros2_ws/src/thermal_depth_sim/test/` | `python -m pytest ros2_ws/src/thermal_depth_sim/test -q` |
 | Chẩn đoán cũ (giữ để tham khảo) | `check_checkpoint.py`, `check_thermal.py`, `inspect_checkpoints.py`, `diagnose_*.py`, `eval_fixed.py`, `scan_contrast.py`, `preview_thermal.py` | Dùng khi điều tra lỗi checkpoint, thứ tự frame, độ tương phản. Một số script dùng `checkpoints/best_model_ema.pt` (temporal_ch 32), xem mục 5 |
 
 Kết quả và cache của các script odometry / đánh giá ghi vào `~/t2d_out/` (ngoài repo). Thư mục cache depth `~/t2d_out/cache/` xoá được bất cứ lúc nào, vì sẽ được tạo lại khi cần.
