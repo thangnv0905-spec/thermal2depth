@@ -25,6 +25,7 @@ Tài liệu này ghi lại mọi chỉnh sửa trong đợt review: sửa gì, �
 - `predict_dataset.py`: tạo ảnh panel *thermal | GT | dự đoán | sai số*, file `.npy` float32 (mét), `metrics.csv` từng chuỗi, `overview_<chuỗi>.jpg` và `summary.csv`.
 - `requirements-inference.txt`: danh sách gói tối thiểu để chạy suy luận. `requirements.txt` cũ là pip freeze của máy ROS 1 (có `actionlib`, …) nên không cài được trực tiếp.
 - `ros2_ws/`: package ROS 2 Jazzy `thermal_depth_sim` để mô phỏng trên RViz2 (xem `ros2_ws/README.md`).
+- Visual odometry từ depth dự đoán: `ros2_ws/src/thermal_depth_sim/thermal_depth_sim/odometry.py` (ICP point-to-plane theo keyframe, Open3D), bật trong node bằng `odom:=true` (đường đỏ `/odom/path` trong RViz), và `eval_odometry.py` để đo ATE/drift so với VICON.
 
 ## 3. Thay đổi trong git
 
@@ -58,13 +59,78 @@ Các thử nghiệm **không** giúp được:
 - Flip TTA: ±0.002.
 - Fine-tune 3.000 bước có augmentation chuyển động/AGC: AbsRel trên tập valid tăng từ 0.0993 lên 0.1008 ở bước 2.000. Lần chạy dừng ở khoảng bước 2.300 (exit code 4) và bị bỏ.
 
+### Lỗi sửa kèm: hướng camera trong mô phỏng
+
+Node từng dùng `poses_T.txt` như pose camera quang học, nên trong RViz camera "nhìn lên trời" và point cloud dựng đứng phía trên lưới. Nay mặc định đổi khung body → optical (`pose_convention:=body`).
+
+### Visual odometry từ depth dự đoán
+
+Chi tiết thuật toán, ý nghĩa các chỉ số và bảng đầy đủ: `ros2_ws/README.md` mục 2.1.
+
+Dataset có những chỗ **đứt bản ghi** (mất frame: camera nhảy > 1 m, quay 50–70° giữa hai frame liền nhau). Không odometry nào bắc cầu được, và mỗi chỗ đứt làm hướng lệch vĩnh viễn. `odometry.detect_gaps()` tìm chúng từ VICON; `eval_odometry.py --reanchor` chấm từng đoạn liền mạch; `odom_reanchor:=true` hiển thị từng đoạn trong RViz.
+
+| Depth dự đoán, 6 chuỗi (trừ no_zoom_dark2) | ATE theo đoạn | Trôi theo đoạn | ATE cả chuỗi (7 chuỗi) |
+|---|---|---|---|
+| Bản đầu (frame-to-keyframe) | 0,85 m | 12,6 % | 2,98 m |
+| Bản mới (bỏ frame lặp, ICP thô→mịn, Tukey, bản đồ 3 keyframe, chặn bước nhảy) | 0,65 m | 11,2 % | 2,68 m |
+| Bản mới với depth thật (cận trên) | 0,52 m | 8,4 % | 2,42 m |
+| Bản mới + tham số dò trên train (`kf_trans 0,4`, `kf_rot 5`, mặc định hiện tại) | 0,60 m | 11,6 % | – |
+
+Tham số được dò bằng `tune_odometry.py` **chỉ trên 4 chuỗi train**, rồi kiểm tra một lần trên `zoom_sixdof_bright`, `no_zoom_dark`, `no_zoom_dark2`: cả 3 đều tốt lên (0,87 → 0,81, 0,87 → 0,86, 0,52 → 0,16 m). Bộ chọn tự động `--select` (thêm ICP kiểu cũ mỗi frame) làm kém đi nên tắt mặc định.
+
+Đã thử fine-tune mạng depth cho odometry (`liquid_network/finetune_geo.py`, `geo_losses.py`). Hàm loss gồm nhất quán hình học giữa cặp frame (dùng pose VICON) và pháp tuyến. Bắt buộc dùng `--freeze_bn`: không đóng băng BatchNorm thì cả depth lẫn odometry đều kém đi. Kết quả với `checkpoints/ft_geo_c/ema_step1000.pt` trên cả 15 chuỗi có pose (ATE theo đoạn):
+
+| Nhóm | Mạng gốc | Fine-tune C-1000 | Depth thật |
+|---|---|---|---|
+| 4 chuỗi dùng để dò tham số | 0,48 m | 0,60 m | 0,56 m |
+| 8 chuỗi train còn lại | 0,75 m | 0,61 m | 0,37 m |
+| 3 chuỗi giữ riêng (valid/test) | 0,57 m | 0,67 m | 0,36 m |
+| Cả 15 chuỗi | 0,64 m | 0,62 m | 0,42 m |
+
+Trên valid, depth tốt hơn rất ít (AbsRel 0,1013 → 0,1009, RMSE 0,511 → 0,502). Tuy vậy, ở 3 chuỗi giữ riêng, odometry kém đi; riêng `no_zoom_dark2` trôi 19 % → 49 %. Vì thế **giữ mạng gốc làm mặc định**.
+
+Sửa kèm trong cách đo: phép đổi trục body→camera được hiệu chỉnh (lệch tâm 20 cm, nghiêng 2,8°), `pose_offset` = 1, loại thêm các frame VICON lật hướng, bắt đầu ở frame VICON hợp lệ đầu tiên.
+
+### Tái tạo Bảng II của bài báo
+
+Bài báo không ghi Bảng II chấm trên tập nào. Chấm lại `eff_liq_rat_64/best_model_ema.pt` trên cả 8.891 frame của `test.txt`, lấy trung bình theo frame (`liquid_network/eval_valid.py --list test.txt --stride 1`), thì ra AbsRel 0,080, RMSE 0,420, a1 0,921. Bài báo ghi 0,076 / 0,439 / 0,929, nên Bảng II gần như chắc chắn được chấm như vậy. Khoảng cách giữa các frame trong clip (`--clip_stride` 1 hay 3) không làm đổi kết quả.
+
+`eval_table2.py` chấm thêm hai mạng train trên ảnh RGB, dùng cùng frame, cùng depth thật 256×320 và cùng `utils.evaluate_metrics`. Hai mạng là `Intel/zoedepth-nyu` và `depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf`. Để chạy được cần `pip install transformers==4.48.3`; bản 5.x đòi PyTorch ≥ 2.6. Ảnh nhiệt được kéo giãn theo phân vị 1–99 % thành ảnh 8-bit, rồi đưa vào mạng dưới dạng ảnh xám 3 kênh hoặc tô bảng màu inferno. Bảng dưới lấy biến thể tốt hơn cho mỗi mạng (inferno cho cả hai). Kết quả trên 1.779 frame (lấy 1 trên 5 frame):
+
+| Mô hình | AbsRel | RMSE | a1 | a2 | a3 | Tham số | ms/frame (M1200) |
+|---|---|---|---|---|---|---|---|
+| ZoeDepth | 0,305 | 1,743 | 0,379 | 0,673 | 0,856 | 343,8 M | 1302 |
+| DepthAnything-V2 | 0,318 | 1,310 | 0,555 | 0,800 | 0,888 | 24,8 M | 170 |
+| Eff-B0+RC | **0,080** | **0,419** | **0,921** | **0,958** | **0,977** | 4,6 M | 125 |
+
+- Bỏ `zoom_semi_bright` (chuỗi này có cả trong train) thì AbsRel là 0,319 / 0,471 / 0,187.
+- Nếu căn tỉ lệ theo median cho từng frame, số của hai mạng RGB (0,267 và 0,246) gần với số bài báo ghi (0,243 và 0,267). Có thể bài báo đã căn tỉ lệ nhưng không nói ra.
+- Toàn bộ bảng nằm ở `~/t2d_out/table2/tables.md`; hình kiểu Fig. 4 là `fig_table2.png`.
+- Các dòng Shin [13] và các bản GRU không chấm lại được, vì không có checkpoint tương ứng. Code ConvGRU có trong `gru/`, nhưng muốn có các dòng đó phải train lại.
+
 ## 5. Những điều cần biết về dữ liệu
 
 - `zoom_semi_bright` có trong cả `train.txt` và `test.txt`, nên điểm test của chuỗi này (khoảng 0.04) đẹp hơn thực tế.
 - Dataset có các frame nhiệt bị lặp liên tiếp (ví dụ `zoom_move_forward`: 1 = 2 = 3, 10 = 11). Lý do có thể là dữ liệu được ghi nhanh hơn tốc độ chụp của camera nhiệt.
 - `cam_T.txt` lưu ma trận K đã nhân 0,5 (K[2,2] = 0,5), nên phải chia cho K[2,2] trước khi dùng.
-- `poses_T.txt`: mỗi frame 1 pose, dạng ma trận 3×4 camera→world (kiểu KITTI). File không có ký tự xuống dòng ở cuối nên `wc -l` đếm thiếu 1 dòng.
+- `poses_T.txt`: mỗi frame 1 pose, dạng ma trận 3×4 → world, nhưng là pose **body theo quy ước ROS** (x tiến, y trái, z lên), không phải khung camera quang học. Phải nhân thêm `BODY_FROM_OPTICAL` (xem `ros2_ws/.../core.py`). VICON có lúc nhảy vọt (`no_zoom_dark2`: 54 frame nhảy > 0,2 m, lớn nhất 4,9 m). File không có ký tự xuống dòng ở cuối nên `wc -l` đếm thiếu 1 dòng.
 - Thư mục `results/` trên Kaggle là ảnh test của tác giả, tạo bằng `liquid_network/test.py` (`STRIDE=3`) trên 4 chuỗi test. Ảnh được **xếp theo thứ tự chữ cái** của tên file (1, 10, 100, 1000, …) vì code gốc sắp xếp bằng `files.sort()`. Dự án không dùng thư mục này.
 - `checkpoints/best_model_ema.pt` ở thư mục gốc có cấu hình **khác** (temporal_ch 32), dùng cho các script `diagnose_*`, `eval_fixed.py`, `scan_contrast.py`. Không dùng được thay cho `eff_liq_rat_64`.
 - Các kết quả cũ trong `eval_all_out/`, `eval_indoor_out/`, `eval_test_out/`, `demo_out_eval/` được tính bằng `best_model.pt` cũ và chưa được chạy lại.
 - Chuỗi `aggresive` vẫn yếu (AbsRel khoảng 0.31–0.34) do chuyển động camera quá mạnh so với dữ liệu train. Bài báo cũng nêu đây là hạn chế.
+
+## 6. Các script trong repo
+
+| Nhóm | Script | Dùng để |
+|---|---|---|
+| Train / test (gốc của tác giả) | `liquid_network/train.py`, `train.sh`, `test.py`, `test.sh`; bản ConvGRU trong `gru/` | Train và test mạng |
+| Đánh giá depth | `liquid_network/eval_valid.py` | AbsRel / RMSE / a1–a3 của nhiều checkpoint, theo từng chuỗi, trên `valid.txt` hoặc `test.txt` |
+| | `eval_table2.py` | Tái tạo Bảng II: so với ZoeDepth và DepthAnything-V2, kèm hình kiểu Fig. 4 |
+| | `predict_dataset.py`, `eval_weak.py`, `eval_full.py`, `summarize_subset.py` | Ảnh panel và metric của cả dataset, các chuỗi yếu, từng frame |
+| Fine-tune | `liquid_network/finetune.py` (motion aug), `finetune_geo.py` + `geo_losses.py` (nhất quán hình học) | Thử nghiệm, cả hai đều **không** tốt hơn `eff_liq_rat_64` |
+| Odometry | `eval_odometry.py`, `sweep_odometry.py`, `tune_odometry.py`, `precompute_depth.py` | Chấm odometry với VICON, so nhiều cấu hình, dò tham số trên train, tạo cache depth |
+| ROS 2 | `ros2_ws/src/thermal_depth_sim/` | Mô phỏng và RViz2, xem `ros2_ws/README.md` |
+| Demo | `local_demo.py`, `local_demo_eval.py`, `liquid_network/infer_one.py` | Chạy nhanh trên một chuỗi |
+| Chẩn đoán cũ (giữ để tham khảo) | `check_checkpoint.py`, `check_thermal.py`, `inspect_checkpoints.py`, `diagnose_*.py`, `eval_fixed.py`, `scan_contrast.py`, `preview_thermal.py` | Dùng khi điều tra lỗi checkpoint, thứ tự frame, độ tương phản. Một số script dùng `checkpoints/best_model_ema.pt` (temporal_ch 32), xem mục 5 |
+
+Kết quả và cache của các script odometry / đánh giá ghi vào `~/t2d_out/` (ngoài repo). Thư mục cache depth `~/t2d_out/cache/` xoá được bất cứ lúc nào, vì sẽ được tạo lại khi cần.

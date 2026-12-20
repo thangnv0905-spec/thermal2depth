@@ -131,4 +131,7 @@ for RViz2 (Ubuntu 24.04, ROS 2 Jazzy).
 ## Changes in this fork
 
 See [`CHANGES.md`](CHANGES.md) for every fix made during the review (checkpoint default, temporal frame order in
-`gru/dataset.py`, `predict_dataset.py` memory/speed, demo naming, augmentation options, data caveats).
+`gru/dataset.py`, `predict_dataset.py` memory/speed, demo naming, augmentation options, data caveats), the
+depth-based visual odometry evaluated against VICON on all 15 posed sequences (`eval_odometry.py`), the
+geometric fine-tuning experiment (`liquid_network/finetune_geo.py`), the reproduction of the paper's Table II
+(`eval_table2.py`) and an overview of every script in the repo.
