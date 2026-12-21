@@ -208,6 +208,8 @@ Lấy từ danh sách tham khảo của bài báo ([11] ORB-SLAM3, [13] Shin, [2
 
 ## Phụ lục
 
+✅ Bản nháp: 📄 `docs/phu_luc.md`.
+
 - A. Hướng dẫn cài đặt và chạy (rút từ `ros2_ws/README.md`).
 - B. Danh sách script. 📄 `CHANGES.md` mục 6.
 - C. Bảng đầy đủ 15 chuỗi odometry, bảng Table II đầy đủ.
