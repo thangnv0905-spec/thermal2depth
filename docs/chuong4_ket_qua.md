@@ -245,7 +245,7 @@ quỹ đạo VICON (xanh lá) và odometry (đỏ), các khung ảnh nhiệt / �
 
 Khối thời gian của mạng nhận 5 frame liên tiếp. Code gốc chạy lại encoder cho cả 5 frame ở mỗi bước, tức 4/5 khối
 lượng tính toán là lặp lại. Đồ án lưu đệm đặc trưng đáy của 4 frame trước và chỉ chạy encoder cho frame mới
-(mục 3.x). Vì ở chế độ suy luận mỗi frame được mã hoá độc lập, kết quả **giống hệt** bản gốc (sai khác độ sâu lớn
+(mục 3.4.3). Vì ở chế độ suy luận mỗi frame được mã hoá độc lập, kết quả **giống hệt** bản gốc (sai khác độ sâu lớn
 nhất 2,6·10⁻⁵ m, do làm tròn số thực), trong khi thời gian chạy mạng giảm 2,7 lần và tốc độ toàn hệ thống tăng
 gần gấp đôi, đạt 10,8 FPS – đủ cho ứng dụng thời gian thực ở tốc độ di chuyển đi bộ.
 

@@ -81,6 +81,8 @@ Số trang ghi cho mỗi chương chỉ là ước lượng, tổng khoảng 60�
 
 ## Chương 3. Thiết kế và xây dựng hệ thống (12–15 trang)
 
+✅ Bản nháp đầy đủ: 📄 `docs/chuong3_thiet_ke.md` (10 bảng, 5 hình).
+
 3.1. **Tổng quan kiến trúc**
 - ✅ Sơ đồ hệ thống. 📄 `docs/figures/so_do_kien_truc.png` (bản vector: `.pdf`, `.svg`; vẽ lại bằng `docs/figures/make_architecture.py`).
 
