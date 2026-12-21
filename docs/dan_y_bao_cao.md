@@ -28,6 +28,8 @@ Số trang ghi cho mỗi chương chỉ là ước lượng, tổng khoảng 60�
 
 ## Chương 1. Tổng quan (8–10 trang)
 
+✅ Bản nháp: 📄 `docs/chuong1_tong_quan.md` (còn các mục **[CẦN KIỂM TRA]** cần đối chiếu với bài báo gốc).
+
 1.1. **Camera nhiệt**
 - Nguyên lý LWIR.
 - Radiometric và non-radiometric, có thể dùng lại Fig. 3a của bài báo.
