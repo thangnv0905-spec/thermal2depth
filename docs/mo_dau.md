@@ -74,7 +74,8 @@ Từ công trình này nảy sinh ba câu hỏi mà đồ án tìm cách trả l
    đạo ước lượng hiển thị đồng thời trên RViz2, đạt khoảng 10,8 FPS nhờ cache encoder.
 4. **Visual odometry dựa trên hình học** từ độ sâu dự đoán (ICP point-to-plane với bản đồ cục bộ, nhiều giả thiết khởi
    tạo, kiểm tra chấp nhận và tự khởi động lại), đánh giá trên 15 chuỗi có VICON: ATE trung bình theo đoạn 0,64 m, so
-   với 0,42 m khi dùng độ sâu thật – cho thấy phần lớn sai số đến từ chất lượng độ sâu.
+   với 0,42 m khi dùng độ sâu thật – cho thấy khoảng 1/3 sai số đến từ chất lượng độ sâu, phần còn lại do
+   thuật toán chưa có đóng vòng.
 5. **Phân tích tinh chỉnh hình học:** tinh chỉnh giảm sai số trên các chuỗi huấn luyện còn lại nhưng không cải thiện
    trên các chuỗi dùng để tinh chỉnh và chuỗi giữ lại – kết quả âm được báo cáo trung thực, cùng nguyên nhân khả dĩ.
 

@@ -184,6 +184,8 @@ Số trang ghi cho mỗi chương chỉ là ước lượng, tổng khoảng 60�
 
 ## Kết luận và hướng phát triển (2–3 trang)
 
+✅ Bản nháp: 📄 `docs/ket_luan.md`.
+
 - **Đã làm được:**
   - Tái tạo Bảng II: sai lệch so với bài báo dưới 0,005.
   - Hệ thống ROS 2 hoàn chỉnh.
