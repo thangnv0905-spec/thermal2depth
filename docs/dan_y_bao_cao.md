@@ -117,6 +117,8 @@ Số trang ghi cho mỗi chương chỉ là ước lượng, tổng khoảng 60�
 
 ## Chương 4. Thực nghiệm và đánh giá (15–18 trang)
 
+✅ Bản nháp đầy đủ: 📄 `docs/chuong4_ket_qua.md` (15 bảng, 5 hình; còn thiếu ảnh chụp RViz – Hình 4.3).
+
 4.1. **Môi trường thực nghiệm:** Ubuntu 24.04, ROS 2 Jazzy, PyTorch 2.5.1, GPU Quadro M1200 4 GB.
 
 4.2. **Độ chính xác depth: tái tạo Bảng II** ✅ 📄 `CHANGES.md`, `~/t2d_out/table2/tables.md`
