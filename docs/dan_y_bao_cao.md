@@ -13,6 +13,8 @@ Số trang ghi cho mỗi chương chỉ là ước lượng, tổng khoảng 60�
 
 ## Mở đầu (2–3 trang)
 
+✅ Bản nháp: 📄 `docs/mo_dau.md`.
+
 - **Đặt vấn đề:**
   - UAV và robot hoạt động trong bóng tối, khói, bụi thì camera RGB thất bại.
   - Camera nhiệt không cần ánh sáng.
