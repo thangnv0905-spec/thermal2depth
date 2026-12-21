@@ -49,6 +49,8 @@ Số trang ghi cho mỗi chương chỉ là ước lượng, tổng khoảng 60�
 
 ## Chương 2. Cơ sở lý thuyết (10–12 trang)
 
+✅ Bản nháp đầy đủ: 📄 `docs/chuong2_co_so_ly_thuyet.md` (10 mục, phương trình (2.1)–(2.6), 24 tài liệu tham khảo).
+
 2.1. **Mạng tích chập và encoder–decoder**
 - EfficientNet-B0.
 - Decoder kiểu DispNet, nhiều tỉ lệ.
