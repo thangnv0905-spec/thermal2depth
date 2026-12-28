@@ -1,5 +1,8 @@
 # CHƯƠNG 1. TỔNG QUAN
 
+> ⚠️ **Bản nháp cũ.** Phần mô phỏng ở đây viết theo cách phát lại dataset của tác giả, hướng này đã bỏ. Hiện nay đồ án mô phỏng trong
+> **phòng tự tạo với camera nhiệt ảo**: xem [`README.md`](../README.md) và [`sim_room/README.md`](../sim_room/README.md).
+
 Chương này tổng quan các vấn đề liên quan tới đồ án: đặc điểm của camera nhiệt và những khó khăn khi dùng ảnh nhiệt
 cho thị giác máy (1.1); bài toán ước lượng độ sâu đơn ảnh nói chung (1.2) và trên ảnh nhiệt nói riêng (1.3); các hướng
 định vị thị giác với camera nhiệt (1.4). Cuối chương (1.5) xác định khoảng trống mà đồ án hướng tới.

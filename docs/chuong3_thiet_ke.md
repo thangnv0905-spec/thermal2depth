@@ -1,5 +1,8 @@
 # CHƯƠNG 3. THIẾT KẾ VÀ XÂY DỰNG HỆ THỐNG
 
+> ⚠️ **Bản nháp cũ.** Phần mô phỏng ở đây viết theo cách phát lại dataset của tác giả, hướng này đã bỏ. Hiện nay đồ án mô phỏng trong
+> **phòng tự tạo với camera nhiệt ảo**: xem [`README.md`](../README.md) và [`sim_room/README.md`](../sim_room/README.md).
+
 Chương này trình bày thiết kế của hệ thống ước lượng độ sâu từ ảnh nhiệt và định vị camera trong môi trường
 mô phỏng ROS 2. Mục 3.1 giới thiệu kiến trúc tổng thể. Các mục tiếp theo đi lần lượt qua từng thành phần: dữ liệu
 (3.2), mạng ước lượng độ sâu (3.3), gói ROS 2 (3.4), thuật toán visual odometry (3.5), bộ công cụ đánh giá (3.6) và

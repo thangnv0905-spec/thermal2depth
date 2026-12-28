@@ -43,7 +43,7 @@ if [[ "${1:-}" == --rooms ]]; then
     python "$REPO/sim_room/rooms_server.py" --make_menu
     trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
     python "$REPO/sim_room/rooms_server.py" ${3:-} &
-    first="$REPO/sim_room/rviz_rooms/${2:-01_sang}.rviz"
+    first="$REPO/sim_room/rviz_rooms/${2:-01_sang_di_thang}.rviz"
     echo "In RViz2: File > Open Config (Ctrl+O), click a room. If it asks to save changes: Discard."
     rviz2 -d "$first" >/dev/null 2>&1 || true
     exit 0

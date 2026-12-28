@@ -1,5 +1,8 @@
 # Mã giả thuật toán visual odometry (mục 3.5)
 
+> ⚠️ **Bản nháp cũ.** Phần mô phỏng ở đây viết theo cách phát lại dataset của tác giả, hướng này đã bỏ. Hiện nay đồ án mô phỏng trong
+> **phòng tự tạo với camera nhiệt ảo**: xem [`README.md`](../README.md) và [`sim_room/README.md`](../sim_room/README.md).
+
 Viết theo đúng code `ros2_ws/src/thermal_depth_sim/thermal_depth_sim/odometry.py` (`DepthOdometry`) và vòng lặp
 trong `sim_node.py`, tham số mặc định. Đi kèm lưu đồ `docs/figures/luu_do_odometry.png`.
 

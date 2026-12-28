@@ -1,5 +1,8 @@
 # MỞ ĐẦU
 
+> ⚠️ **Bản nháp cũ.** Phần mô phỏng ở đây viết theo cách phát lại dataset của tác giả, hướng này đã bỏ. Hiện nay đồ án mô phỏng trong
+> **phòng tự tạo với camera nhiệt ảo**: xem [`README.md`](../README.md) và [`sim_room/README.md`](../sim_room/README.md).
+
 ## 1. Đặt vấn đề
 
 Robot di động và thiết bị bay không người lái (UAV) ngày càng được dùng trong những nhiệm vụ mà con người khó hoặc

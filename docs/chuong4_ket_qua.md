@@ -1,5 +1,8 @@
 # CHƯƠNG 4. THỰC NGHIỆM VÀ ĐÁNH GIÁ
 
+> ⚠️ **Bản nháp cũ.** Phần mô phỏng ở đây viết theo cách phát lại dataset của tác giả, hướng này đã bỏ. Hiện nay đồ án mô phỏng trong
+> **phòng tự tạo với camera nhiệt ảo**: xem [`README.md`](../README.md) và [`sim_room/README.md`](../sim_room/README.md).
+
 Chương này trình bày kết quả thực nghiệm của hệ thống theo ba nội dung: (1) độ chính xác của mạng ước lượng
 độ sâu từ ảnh nhiệt, có so sánh với hai mô hình ước lượng độ sâu huấn luyện trên ảnh màu; (2) hoạt động và tốc độ
 của hệ thống mô phỏng trên ROS 2; (3) độ chính xác của thuật toán visual odometry dựa trên ảnh độ sâu dự đoán.

@@ -1,5 +1,8 @@
 # Dàn ý báo cáo đồ án
 
+> ⚠️ **Bản nháp cũ.** Phần mô phỏng ở đây viết theo cách phát lại dataset của tác giả, hướng này đã bỏ. Hiện nay đồ án mô phỏng trong
+> **phòng tự tạo với camera nhiệt ảo**: xem [`README.md`](../README.md) và [`sim_room/README.md`](../sim_room/README.md).
+
 **Tên đề tài (gợi ý):** Ước lượng độ sâu từ ảnh nhiệt bằng mạng hồi quy và ứng dụng cho định vị trong mô phỏng ROS 2
 
 Ký hiệu trong dàn ý:

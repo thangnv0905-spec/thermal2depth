@@ -1,5 +1,8 @@
 # KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
+> ⚠️ **Bản nháp cũ.** Phần mô phỏng ở đây viết theo cách phát lại dataset của tác giả, hướng này đã bỏ. Hiện nay đồ án mô phỏng trong
+> **phòng tự tạo với camera nhiệt ảo**: xem [`README.md`](../README.md) và [`sim_room/README.md`](../sim_room/README.md).
+
 ## 1. Kết luận
 
 Đồ án đã nghiên cứu bài toán ước lượng độ sâu từ ảnh camera nhiệt non-radiometric giá rẻ và khả năng dùng độ sâu đó để

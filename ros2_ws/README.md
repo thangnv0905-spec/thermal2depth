@@ -1,5 +1,8 @@
 # Mô phỏng Thermal-to-Depth trên ROS 2 Jazzy / RViz2
 
+> ⚠️ File này hướng dẫn cài đặt (mục 1, vẫn dùng) và cách **phát lại dataset** của tác giả (bản cũ, không phải mô phỏng của đồ án).
+> Mô phỏng trong phòng tự tạo: xem [`sim_room/README.md`](../sim_room/README.md).
+
 Package `thermal_depth_sim` phát lại một chuỗi ảnh nhiệt trong dataset qua mô hình
 (T-RefNet → EfficientNet-B0 → khối hồi quy Liquid → decoder), rồi publish kết quả lên ROS 2 để xem trong RViz2.
 
