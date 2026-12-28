@@ -34,6 +34,19 @@ H, W = 256, 320
 DEFAULT_CKPT = "checkpoints/eff_liq_rat_64/best_model_ema.pt"
 
 
+def refined_images(seq, start, end, checkpoint, device, batch=16):
+    """T-RefNet output (first block of the network) for every frame, in a count-like scale. It is close to the raw
+    image with inverted contrast and less noise. Its outermost pixels are padding artefacts: replaced by their neighbours."""
+    est = core.DepthEstimator(REPO, checkpoint, device=device, height=H, width=W)
+    out = np.empty((end - start, H, W), np.float32)
+    for b0 in range(start, end, batch):
+        x = np.stack([core.normalize_thermal(seq.read_raw(i), H, W) for i in range(b0, min(b0 + batch, end))])
+        with est.torch.no_grad():
+            y = est.model.normalize(est.torch.from_numpy(x)[:, None].to(est.device))[:, 0].float().cpu().numpy()
+        out[b0 - start:b0 - start + len(y)] = np.pad(y[:, 4:-4, 4:-4], ((0, 0), (4, 4), (4, 4)), mode="edge")
+    return out * 10000
+
+
 def predicted_depths(seq, start, end, cache_dir, checkpoint, device, batch=8):
     cache = Path(cache_dir) / f"{seq.dir.name}_pred_{start}_{end}.npy"
     if cache.is_file():
@@ -111,7 +124,10 @@ def build_parser():
     ap.add_argument("--seq", required=True, help="sequence name under --root, or a sequence folder")
     ap.add_argument("--root", default=DEFAULT_ROOT)
     ap.add_argument("--depth", choices=["pred", "gt"], default="pred", help="network depth or Depth_T (upper bound)")
-    ap.add_argument("--method", choices=["icp", "rgbd"], default="icp")
+    ap.add_argument("--method", choices=["icp", "rgbd", "features"], default="icp",
+                    help="features: corners tracked on the thermal image + depth (feature_odometry.py)")
+    ap.add_argument("--track_on", choices=["raw", "refined"], default="raw",
+                    help="with --method features: follow corners on the raw thermal image or on the T-RefNet output")
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--end", type=int, default=-1)
     ap.add_argument("--pose_convention", default="body", choices=sorted(core.POSE_CONVENTIONS))
@@ -142,7 +158,7 @@ def build_parser():
                     help="reset the odometry to VICON after every recording gap (dropped frames / VICON lost) "
                          "and score each continuous segment separately")
     ap.add_argument("--online", action="store_true",
-                    help="with --loop: score the causal (online) poses instead of the final optimised trajectory")
+                    help="with --loop or --method features: score the causal (online) poses instead of the final optimised trajectory")
     ap.add_argument("--checkpoint", default=str(REPO / DEFAULT_CKPT))
     ap.add_argument("--device", default="auto")
     ap.add_argument("--cache_dir", default=os.path.expanduser("~/t2d_out/cache"))
@@ -166,11 +182,19 @@ def run(args, verbose=True):
         cache_dir = cache_dir / f"{ck.parent.name}_{ck.stem}"
     depths = predicted_depths(seq, start, end, cache_dir, args.checkpoint, args.device) if args.depth == "pred" else None
 
+    refined = (refined_images(seq, start, end, args.checkpoint, args.device)
+               if args.method == "features" and args.track_on == "refined" else None)
     gt_T = np.array([seq.pose(i) for i in range(start, end)])
     gt_pos = gt_T[:, :3, 3]
     mask = odometry.valid_gt_mask(gt_pos, rotations=gt_T[:, :3, :3])
     first = int(np.argmax(mask))                      # start at the first valid VICON sample
-    odo = odometry.DepthOdometry(K, H, W, method=args.method, voxel=args.voxel, max_corr=args.max_corr,
+    if args.method == "features":
+        if args.loop:
+            sys.exit("--loop works with icp / rgbd only")
+        from thermal_depth_sim.feature_odometry import FeatureOdometry
+        odo = FeatureOdometry(K, H, W)
+    else:
+        odo = odometry.DepthOdometry(K, H, W, method=args.method, voxel=args.voxel, max_corr=args.max_corr,
                                  max_depth=args.max_depth, kf_trans=args.kf_trans, kf_rot_deg=args.kf_rot,
                                  min_fitness=args.min_fitness, use_velocity=not args.no_velocity,
                                  max_step_trans=args.max_step_trans, max_step_rot_deg=args.max_step_rot,
@@ -195,7 +219,9 @@ def run(args, verbose=True):
             depth = seq.read_gt(i)
             if depth.shape != (H, W):
                 depth = core.cv2.resize(depth, (W, H), interpolation=core.cv2.INTER_NEAREST)
-        intensity = core.normalize_thermal(raw, H, W) if args.method == "rgbd" else None
+        intensity = core.normalize_thermal(raw, H, W) if args.method != "icp" else None
+        if refined is not None:
+            intensity = refined[k]
         if k in anchors:
             tracker.reset(gt_T[k])                    # new continuous segment: start again from VICON
             dup = False
@@ -208,6 +234,8 @@ def run(args, verbose=True):
     poses = np.array(poses)
     if args.loop and not args.online:
         poses[first:] = tracker.final_trajectory()
+    if args.method == "features" and not args.online and not args.reanchor:
+        poses[first:] = odo.final_trajectory()        # with the corrections found when a place is seen again
     est_pos = poses[:, :3, 3]
 
     eval_mask = mask.copy()
@@ -223,7 +251,7 @@ def run(args, verbose=True):
     summary = {"sequence": seq.dir.name, "depth": args.depth, "method": args.method, "start": start, "end": end,
                "first_valid": first, "vicon_jumps_excluded": int((~mask).sum()),
                "duplicates_held": int(odo.n_dup), "tracking_lost": int(odo.n_fail),
-               "keyframes": int(odo.n_kf), "selector_alt": int(odo.n_alt), "loop_closures": int(getattr(tracker, "n_loops", 0)), "odometry_ms_per_frame": round(odo_ms, 1),
+               "keyframes": int(odo.n_kf), "selector_alt": int(getattr(odo, "n_alt", 0)), "loop_closures": int(getattr(tracker, "n_loops", 0)), "odometry_ms_per_frame": round(odo_ms, 1),
                "recording_gaps": len(gaps), "reanchored": bool(args.reanchor),
                **{k: (round(v, 4) if isinstance(v, float) else v) for k, v in err.items()},
                **{k: (round(v, 4) if isinstance(v, float) else v) for k, v in seg_agg.items()}}

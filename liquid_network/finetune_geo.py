@@ -190,6 +190,8 @@ def main():
     ap.add_argument("--lambda_geo", type=float, default=2.0)
     ap.add_argument("--lambda_normal", type=float, default=0.2)
     ap.add_argument("--plain_clips", type=int, default=1, help="ordinary clips added to every step (no forgetting)")
+    ap.add_argument("--plain_root", default=None, help="take the ordinary clips from another dataset (default: --root)")
+    ap.add_argument("--plain_list", default=None)
     ap.add_argument("--min_gap", type=int, default=3)
     ap.add_argument("--max_gap", type=int, default=10)
     ap.add_argument("--rot_weight", type=float, default=0.2, help="pair weight = 1 + rot_weight * rotation (deg, 5 frames)")
@@ -199,8 +201,12 @@ def main():
     ap.add_argument("--seq_len", type=int, default=5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--freeze_bn", action="store_true", help="keep BatchNorm running statistics fixed")
+    ap.add_argument("--start_step", type=int, default=0,
+                    help="continue an interrupted run at this step (init_checkpoint = its ema_step file, or last_state.pt "
+                         "in out_dir when it was saved at this step: then optimiser and EMA are restored too)")
     args = ap.parse_args()
 
+    args.seed += args.start_step                                  # other clips than the first part of the run
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -215,7 +221,9 @@ def main():
     pair_loader = DataLoader(pairs, batch_size=1, num_workers=args.workers, drop_last=True, pin_memory=True,
                              sampler=WeightedRandomSampler(pairs.weights, args.steps, replacement=True),
                              persistent_workers=args.workers > 0)
-    plain = SequenceThermalDepthDataset(args.root, train_list, seq_len=args.seq_len, return_last_only=True,
+    plain_root = args.plain_root or args.root
+    plain_list = args.plain_list or (os.path.join(plain_root, "train.txt") if args.plain_root else train_list)
+    plain = SequenceThermalDepthDataset(plain_root, plain_list, seq_len=args.seq_len, return_last_only=True,
                                         augment_flip=True)
     plain_iter = iter(DataLoader(plain, batch_size=max(1, args.plain_clips), num_workers=2, drop_last=True,
                                  sampler=RandomSampler(plain, replacement=True,
@@ -233,21 +241,32 @@ def main():
     load_weights(model, args.init_checkpoint)
     ema = EMA(model, decay=0.999)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+    last = os.path.join(args.out_dir, "last_state.pt")
+    if args.start_step and os.path.isfile(last):
+        st = torch.load(last, map_location=device, weights_only=True)
+        if st["step"] == args.start_step:
+            model.load_state_dict(st["model"])
+            opt.load_state_dict(st["opt"])
+            ema.shadow = st["ema"]
+            print("restored", last, flush=True)
+    for gr in opt.param_groups:
+        gr["initial_lr"] = args.lr
     sched = torch.optim.lr_scheduler.LambdaLR(
-        opt, lambda s: (args.lr_min + 0.5 * (args.lr - args.lr_min) * (1 + math.cos(math.pi * s / args.steps))) / args.lr)
+        opt, last_epoch=args.start_step - 1 if args.start_step else -1, lr_lambda=lambda s: (args.lr_min + 0.5 * (args.lr - args.lr_min) * (1 + math.cos(math.pi * s / args.steps))) / args.lr)
 
     v0 = validate(model, val_loader, device)
     g0 = geo_metrics(model, diag_loader, device)
-    print(f"[step 0] val AbsRel {v0[0]:.4f} RMSE {v0[1]:.4f} a1 {v0[2]:.4f} | train-pair consistency {g0[0]:.4f} "
+    print(f"[step {args.start_step}] val AbsRel {v0[0]:.4f} RMSE {v0[1]:.4f} a1 {v0[2]:.4f} | train-pair consistency {g0[0]:.4f} "
           f"normal {g0[1]:.4f} (initial)", flush=True)
-    log = open(os.path.join(args.out_dir, "log.csv"), "w")
-    log.write("step,loss,base,geo,normal,val_abs_rel,val_rmse,val_a1,pair_consistency,pair_normal\n")
-    log.write(f"0,,,,,{v0[0]:.6f},{v0[1]:.6f},{v0[2]:.6f},{g0[0]:.6f},{g0[1]:.6f}\n")
+    log = open(os.path.join(args.out_dir, "log.csv"), "a" if args.start_step else "w")
+    if not args.start_step:
+        log.write("step,loss,base,geo,normal,val_abs_rel,val_rmse,val_a1,pair_consistency,pair_normal\n")
+        log.write(f"0,,,,,{v0[0]:.6f},{v0[1]:.6f},{v0[2]:.6f},{g0[0]:.6f},{g0[1]:.6f}\n")
     best_absrel = v0[0]
 
     set_train(model, args.freeze_bn)
     t0, hist = time.time(), []
-    for step, p in enumerate(pair_loader, start=1):
+    for step, p in enumerate(pair_loader, start=args.start_step + 1):
         p = {k: v.to(device, non_blocking=True) for k, v in p.items()}
         x = torch.cat([p["xa"], p["xb"]])
         gts, masks = torch.cat([p["da"], p["db"]]), torch.cat([p["ma"], p["mb"]])
@@ -280,7 +299,7 @@ def main():
             el = time.time() - t0
             m = np.mean(hist[-50:], axis=0)
             print(f"step {step}/{args.steps} loss {m[0]:.4f} (base {m[1]:.4f} geo {m[2]:.4f} normal {m[3]:.4f}) "
-                  f"lr {sched.get_last_lr()[0]:.2e} {el / 60:.1f} min, eta {el / step * (args.steps - step) / 60:.0f} min"
+                  f"lr {sched.get_last_lr()[0]:.2e} {el / 60:.1f} min, eta {el / (step - args.start_step) * (args.steps - step) / 60:.0f} min"
                   + (f", {torch.cuda.max_memory_allocated() / 2**30:.2f} GB" if device.type == "cuda" else ""),
                   flush=True)
         if step % args.eval_every == 0 or step == args.steps:
@@ -294,6 +313,7 @@ def main():
                 save_model(model, os.path.join(args.out_dir, "best_model_ema.pt"))
                 tag = "  <- best AbsRel"
             ema.restore(model)
+            torch.save({"step": step, "model": model.state_dict(), "ema": ema.shadow, "opt": opt.state_dict()}, last)
             set_train(model, args.freeze_bn)
             m = np.mean(hist[-args.eval_every:], axis=0)
             print(f"[step {step}] val AbsRel {v[0]:.4f} RMSE {v[1]:.4f} a1 {v[2]:.4f} | train-pair consistency "
@@ -301,6 +321,8 @@ def main():
             log.write(f"{step},{m[0]:.6f},{m[1]:.6f},{m[2]:.6f},{m[3]:.6f},{v[0]:.6f},{v[1]:.6f},{v[2]:.6f},"
                       f"{g[0]:.6f},{g[1]:.6f}\n")
             log.flush()
+        if step == args.steps:
+            break
     log.close()
     print("done; best val AbsRel", best_absrel)
 

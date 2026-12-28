@@ -126,7 +126,7 @@ class ThermalDepthSim(Node):
         p("save_npy", False)
         p("pose_convention", "body")   # body: calibrated body->optical extrinsic; body_axes: axis swap only; optical: as stored
         p("odom", False)               # compute the trajectory from the predicted depth (visual odometry)
-        p("odom_method", "icp")        # icp | rgbd
+        p("odom_method", "icp")        # icp | rgbd | features (corners on the thermal image + depth)
         p("odom_voxel", 0.05)
         p("odom_max_corr", 0.08)
         p("odom_local_map", 3)         # keyframes in the local map (1 = frame-to-keyframe)
@@ -179,7 +179,11 @@ class ThermalDepthSim(Node):
         self.odom_frame = g("odom_frame")
         if bool(g("odom")):
             from thermal_depth_sim import odometry
-            self.odo = odometry.DepthOdometry(self.K, self.H, self.W, method=g("odom_method"),
+            if g("odom_method") == "features":
+                from thermal_depth_sim.feature_odometry import FeatureOdometry
+                self.odo = FeatureOdometry(self.K, self.H, self.W)
+            else:
+                self.odo = odometry.DepthOdometry(self.K, self.H, self.W, method=g("odom_method"),
                                               voxel=float(g("odom_voxel")), max_corr=float(g("odom_max_corr")),
                                               max_depth=min(self.max_depth, 5.0),
                                               local_map_kf=int(g("odom_local_map")))
