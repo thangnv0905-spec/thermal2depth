@@ -122,7 +122,29 @@ python eval_weak.py --ckpt ema=checkpoints/eff_liq_rat_64/best_model_ema.pt   # 
 **Checkpoint:** use `checkpoints/eff_liq_rat_64/best_model_ema.pt` (now the default everywhere).
 The raw `best_model.pt` of the same run is clearly worse (weak test sequences AbsRel 0.239 vs 0.173).
 
-## ROS 2 / RViz2 simulation
+## Simulated rooms with a virtual thermal camera (current simulation)
+
+The project first simulated by replaying the author's recorded sequences. That was the wrong direction: the simulation
+now uses **our own rooms**. A robot with a virtual thermal camera drives through them, the network predicts depth from
+its thermal images, and the trajectory computed from that depth (red) is compared with the true path (green).
+
+- [`sim_room/README.md`](sim_room/README.md): how to run it, edit a room, the camera or the path (`./run_sim_room.sh`)
+- `sim_room/rooms/`: the eight rooms; `sim_room/thermal_room.py`: room and camera model; `sim_room/record.py`: recorder
+- `ros2_ws/src/thermal_depth_sim/thermal_depth_sim/feature_odometry.py`: trajectory from thermal corners + predicted depth
+- [`sim_room/ket_qua/`](sim_room/ket_qua/): trajectory plots of rooms 1-5 and the comparison of 8 models
+
+| Room | 1 | 2 | 3 | 4 | 5 | Mean |
+|---|---|---|---|---|---|---|
+| Mean path error (m), `checkpoints/ft_sim_avg/best.pt` | 0.124 | 0.137 | 0.338 | 0.284 | 0.121 | 0.201 |
+
+These are the final trajectories, after loop correction. The odometry settings and the weights were chosen while looking
+at some of these rooms, so the errors are not from fully unseen rooms. The live mode of `run_sim_room.sh` still uses
+`checkpoints/ft_sim/best.pt` and ICP odometry, so it does not reproduce this table.
+
+Table 1 in `ket_qua/` (author's dataset) is provisional: the networks are still being trained.
+The drafts in `docs/` (chapters 3 and 4 in particular) still describe the earlier replay version.
+
+## ROS 2 / RViz2: replay of a recorded sequence (earlier version)
 
 See [`ros2_ws/README.md`](ros2_ws/README.md): the `thermal_depth_sim` package replays a sequence through the
 network and publishes thermal / refined / depth images, `CameraInfo`, `PointCloud2`, TF and the ground-truth path

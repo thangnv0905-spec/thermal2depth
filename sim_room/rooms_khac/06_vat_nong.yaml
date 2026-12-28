@@ -1,0 +1,72 @@
+# Phòng tối có vật nóng, đi vòng tròn
+# Điều kiện: tắt đèn, ba vật nóng 40-58 độ và bảng ô cờ (theo zoom_hot_obj_dark_*)
+# Cách sửa: xem sim_room/README.md. Camera dùng chung: sim_room/camera.yaml (mục camera dưới đây ghi đè nếu cần).
+title: "Phòng tối có vật nóng, đi vòng tròn"
+condition: "tắt đèn, ba vật nóng 40-58 độ và bảng ô cờ (theo zoom_hot_obj_dark_*)"
+
+room:
+  size: [13.0, 10.0, 3.4]
+  seed: 55
+  walls:
+    x-: {material: plain, temp: 20.7, skirting: true}
+    x+: {material: plain, temp: 20.9, skirting: true}
+    y-: {material: curtain, temp: 21.0, hot: 4, skirting: true}
+    y+: {material: brick, temp: 20.6, skirting: true}
+    floor: {material: floor, temp: 21.2}
+    ceiling: {material: ceiling, temp: 20.7}
+
+objects:
+  - {type: hot, pos: [4.4, 0.2], size: [0.18, 0.18, 0.45], temp: 58}
+  - {type: hot, pos: [5.2, 2.6], size: [0.16, 0.16, 0.38], temp: 48}
+  - {type: hot, pos: [4.6, -3.2], size: [0.2, 0.16, 0.3], temp: 40}
+  - {type: checker, pos: [5.6, -1.4], size: [0.02, 0.7, 0.6], yaw: 175, pitch: 0, z: 0.5, temp: 26}
+  - {type: box, pos: [5.75, -1.4], size: [0.3, 0.7, 0.5], yaw: 175, temp: 21.8}
+  - {type: sheet, pos: [0, 0], size: [3, 2, 0.012], yaw: 5, temp: 20.4}
+  - {type: truss, pos: [-6.15, 4.65], size: [0.28, 0, 3.4], temp: 20.4}
+  - {type: truss, pos: [6.15, 4.65], size: [0.28, 0, 3.4], temp: 20.4}
+  - {type: box, pos: [4.37, -2.48], size: [0.5, 0.53, 0.96], yaw: 40, temp: 21.45}
+  - {type: stack, pos: [5.86, -4.38], size: [0.4, 0.39, 0.67], yaw: -14, temp: 21.77, n: 3}
+  - {type: box, pos: [4.24, 2.12], size: [0.5, 0.59, 1.07], yaw: 28, temp: 21.44}
+  - {type: box, pos: [5.79, -2.89], size: [0.61, 0.52, 0.95], yaw: -35, temp: 22.0}
+  - {type: box, pos: [-3.73, 4.34], size: [0.53, 0.41, 0.7], yaw: 9, temp: 21.85}
+  - {type: box, pos: [5.33, 4.23], size: [0.62, 0.38, 0.54], yaw: 28, temp: 21.49}
+  - {type: open_box, pos: [-0.39, 4.63], size: [0.36, 0.34, 0.47], yaw: -40, temp: 22.05}
+  - {type: box, pos: [-3.85, -4.54], size: [0.43, 0.38, 0.76], yaw: 8, temp: 21.43}
+  - {type: box, pos: [-6.11, -0.28], size: [0.54, 0.57, 0.8], yaw: 35, temp: 21.92}
+  - {type: open_box, pos: [3.32, 2.3], size: [0.44, 0.36, 0.44], yaw: 21, temp: 21.63}
+  - {type: stack, pos: [-5.75, -2.56], size: [0.55, 0.54, 0.55], yaw: -7, temp: 21.68, n: 3}
+  - {type: box, pos: [6.04, 3.34], size: [0.37, 0.38, 0.85], yaw: 14, temp: 21.54}
+  - {type: stack, pos: [-4.9, 4.29], size: [0.62, 0.37, 0.63], yaw: 42, temp: 21.49, n: 3}
+  - {type: stack, pos: [-3.15, -2.91], size: [0.52, 0.48, 0.68], yaw: -36, temp: 21.53, n: 3}
+  - {type: stack, pos: [-6.14, 3.75], size: [0.57, 0.53, 0.73], yaw: 24, temp: 21.63, n: 2}
+  - {type: box, pos: [-1.89, -4.34], size: [0.63, 0.59, 0.89], yaw: 0, temp: 22.16}
+  - {type: box, pos: [-5.8, 2.65], size: [0.61, 0.54, 0.92], yaw: -20, temp: 21.4}
+  - {type: open_box, pos: [4.27, 4.27], size: [0.56, 0.39, 0.41], yaw: 11, temp: 21.61}
+  - {type: stack, pos: [5.89, 0.24], size: [0.58, 0.42, 0.58], yaw: 5, temp: 21.52, n: 3}
+  - {type: open_box, pos: [-1.62, 4.37], size: [0.57, 0.42, 0.6], yaw: -15, temp: 21.78}
+  - {type: stack, pos: [-5.19, 1.18], size: [0.4, 0.31, 0.66], yaw: -10, temp: 21.91, n: 3}
+  - {type: stack, pos: [6.14, -3.63], size: [0.38, 0.55, 0.68], yaw: -8, temp: 21.76, n: 2}
+  - {type: open_box, pos: [2.38, -4.17], size: [0.38, 0.35, 0.64], yaw: -15, temp: 22.1}
+  - {type: box, pos: [-6.05, 0.5], size: [0.47, 0.55, 0.94], yaw: 37, temp: 21.48}
+  - {type: open_box, pos: [-2.72, 4.62], size: [0.54, 0.37, 0.64], yaw: -13, temp: 21.86}
+  - {type: box, pos: [-0.95, 3.4], size: [0.58, 0.52, 1.1], yaw: -44, temp: 21.6}
+  - {type: stack, pos: [1.49, 4.22], size: [0.63, 0.37, 0.44], yaw: -11, temp: 21.7, n: 3}
+  - {type: open_box, pos: [-0.47, -4.37], size: [0.37, 0.6, 0.46], yaw: -7, temp: 21.73}
+  - {type: stack, pos: [-5.69, -3.42], size: [0.41, 0.49, 0.58], yaw: 39, temp: 22.15, n: 3}
+  - {type: stack, pos: [3.18, 4.54], size: [0.62, 0.58, 0.41], yaw: 39, temp: 21.97, n: 2}
+  - {type: box, pos: [3.29, -4.39], size: [0.51, 0.41, 0.74], yaw: -13, temp: 21.77}
+  - {type: box, pos: [0.88, 0.92], size: [0.58, 0.56, 0.97], yaw: 9, temp: 22.18}
+  - {type: box, pos: [-1.64, 3.68], size: [0.4, 0.3, 0.46], yaw: -40, temp: 22.16}
+  - {type: open_box, pos: [5.88, 2.58], size: [0.51, 0.42, 0.57], yaw: -21, temp: 21.43}
+  - {type: box, pos: [-0.9, 4.2], size: [0.36, 0.52, 0.44], yaw: -28, temp: 21.59}
+  - {type: box, pos: [-1.33, 0.03], size: [0.58, 0.53, 1.0], yaw: 2, temp: 22.17}
+  - {type: box, pos: [1.04, -4.22], size: [0.35, 0.48, 1.02], yaw: 27, temp: 22.01}
+  - {type: box, pos: [-1.72, -3.38], size: [0.58, 0.34, 0.48], yaw: 18, temp: 21.98}
+  - {type: beam, pos: [0, -4.5], size: [13, 0.05, 0.05], z: 3.05, temp: 20.4}
+  - {type: beam, pos: [0, 4.5], size: [13, 0.05, 0.05], z: 3.05, temp: 20.4}
+
+camera:  # ghi đè camera.yaml
+  base_counts: 6420
+
+trajectories:
+  a: {type: rings, center: [0, 0], radius: [2.8, 2.5], laps: 3, speed: 0.4, height: 1.2, lift_from: 0.45, view: fixed, yaw_deg: 0, phase_deg: 180}

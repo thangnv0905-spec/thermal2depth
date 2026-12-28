@@ -1,0 +1,60 @@
+# Thí nghiệm 3: bay hình chữ S qua ba hành lang
+# Điều kiện: hành lang 1 và 3 tối, hành lang giữa có đèn; có dải giấy nhôm trông lạnh giả (Hình 8 của bài báo)
+# Cách sửa: xem sim_room/README.md. Camera dùng chung: sim_room/camera.yaml (mục camera dưới đây ghi đè nếu cần).
+title: "Thí nghiệm 3: bay hình chữ S qua ba hành lang"
+condition: "hành lang 1 và 3 tối, hành lang giữa có đèn; có dải giấy nhôm trông lạnh giả (Hình 8 của bài báo)"
+
+room:
+  size: [9.8, 7.4, 3.0]
+  seed: 99
+  walls:
+    x-: {material: brick, temp: 20.7, skirting: true}
+    x+: {material: plain, temp: 20.9, skirting: true}
+    y-: {material: plain, temp: 21.0, skirting: true}
+    y+: {material: plain, temp: 20.6, skirting: true}
+    floor: {material: floor, temp: 21.2}
+    ceiling: {material: ceiling, temp: 20.7}
+
+objects:
+  - {type: column, pos: [-1.3499999999999999, 1.2], size: [6.9, 0.12, 2.3], temp: 21}
+  - {type: column, pos: [1.3499999999999999, -1.2], size: [6.9, 0.12, 2.3], temp: 21}
+  - {type: box, pos: [-1.9, 3.42], size: [0.4, 0.32, 0.9], yaw: 8, temp: 22}
+  - {type: stack, pos: [0.1, 3.4], size: [0.38, 0.34, 0.5], yaw: -10, temp: 22.1, n: 2}
+  - {type: box, pos: [2.0, 3.42], size: [0.42, 0.32, 1.2], yaw: 6, temp: 21.8}
+  - {type: box, pos: [-1.0, 1.46], size: [0.36, 0.28, 0.8], yaw: -6, temp: 22}
+  - {type: stack, pos: [1.2, 1.46], size: [0.34, 0.28, 0.45], yaw: 8, temp: 22, n: 2}
+  - {type: stack, pos: [4.35, 2.75], size: [0.42, 0.42, 0.55], yaw: 25, temp: 22.1, n: 3}
+  - {type: open_box, pos: [4.35, 0.3], size: [0.42, 0.5, 0.9], yaw: -12, temp: 21.9}
+  - {type: checker, pos: [4.7, 1.4], size: [0.02, 0.7, 0.6], yaw: 180, pitch: 0, z: 0.8, temp: 25}
+  - {type: box, pos: [1.3, 0.94], size: [0.36, 0.28, 0.7], yaw: 6, temp: 22}
+  - {type: box, pos: [-0.6, 0.94], size: [0.36, 0.28, 1.0], yaw: -5, temp: 21.8}
+  - {type: open_box, pos: [0.4, -0.94], size: [0.36, 0.28, 0.55], yaw: -8, temp: 22}
+  - {type: box, pos: [-1.5, -0.94], size: [0.36, 0.28, 0.9], yaw: 5, temp: 22}
+  - {type: stack, pos: [-4.35, 0.35], size: [0.42, 0.42, 0.55], yaw: 18, temp: 22, n: 3}
+  - {type: open_box, pos: [-4.35, -2.6], size: [0.42, 0.5, 0.9], yaw: -15, temp: 21.9}
+  - {type: panel, pos: [-4.6, -1.1], size: [0.02, 0.9, 1.3], yaw: 8, pitch: 6, temp: 21.9}
+  - {type: box, pos: [-1.0, -1.46], size: [0.36, 0.28, 0.9], yaw: 6, temp: 22}
+  - {type: stack, pos: [1.0, -1.46], size: [0.36, 0.28, 0.45], yaw: -8, temp: 22, n: 2}
+  - {type: open_box, pos: [-0.4, -3.42], size: [0.42, 0.32, 0.6], yaw: -8, temp: 22}
+  - {type: box, pos: [1.7, -3.42], size: [0.4, 0.32, 1.1], yaw: 7, temp: 22}
+  - {type: stack, pos: [4.35, -2.0], size: [0.42, 0.42, 0.55], yaw: 20, temp: 22.1, n: 3}
+  - {type: box, pos: [4.35, -3.1], size: [0.42, 0.42, 1.0], yaw: -12, temp: 22}
+  - {type: hot, pos: [3.7, -3.3], size: [0.16, 0.16, 0.4], temp: 40}
+  - {type: foil, pos: [-1.9, 1.27], size: [0.35, 0.012, 0.22], yaw: 0, z: 1.1, temp: 17.5}
+  - {type: foil, pos: [0.4, 1.27], size: [0.35, 0.012, 0.22], yaw: 0, z: 0.9, temp: 17.5}
+  - {type: foil, pos: [-1.6, 1.13], size: [0.35, 0.012, 0.22], yaw: 0, z: 1.0, temp: 17.5}
+  - {type: foil, pos: [0.5, 1.13], size: [0.35, 0.012, 0.22], yaw: 0, z: 1.2, temp: 17.5}
+  - {type: foil, pos: [-0.6, -1.13], size: [0.35, 0.012, 0.22], yaw: 0, z: 1.0, temp: 17.5}
+  - {type: foil, pos: [-0.2, -1.27], size: [0.35, 0.012, 0.22], yaw: 0, z: 1.1, temp: 17.5}
+  - {type: foil, pos: [2.4, -1.27], size: [0.35, 0.012, 0.22], yaw: 0, z: 0.9, temp: 17.5}
+  - {type: lamp, pos: [-2, 0], z: 2.88, temp: 34}
+  - {type: lamp, pos: [0, 0], z: 2.88, temp: 34}
+  - {type: lamp, pos: [2, 0], z: 2.88, temp: 34}
+  - {type: beam, pos: [0, -3.2], size: [9.8, 0.05, 0.05], z: 2.65, temp: 20.4}
+  - {type: beam, pos: [0, 3.2], size: [9.8, 0.05, 0.05], z: 2.65, temp: 20.4}
+
+camera:  # ghi đè camera.yaml
+  base_counts: 6000
+
+trajectories:
+  a: {type: serpentine, x: [-2.3, 2.3], y: [2.4, 0, -2.4], speed: 0.6, height: 1.0, view: forward, sway_z: 0.12}

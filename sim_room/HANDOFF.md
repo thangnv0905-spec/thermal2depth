@@ -1,5 +1,7 @@
 # Bàn giao: mô phỏng phòng tối với camera nhiệt ảo
 
+> Ghi chú lịch sử lúc bắt đầu chuyển hướng (23/12/2026). Trạng thái hiện tại: xem `README.md` cùng thư mục và `ket_qua/`.
+
 Ghi ngày 23/12/2026 từ phiên Claude trên Windows, để làm tiếp trên Ubuntu 24.04 (ROS 2 Jazzy).
 
 ## Mục tiêu (yêu cầu của người dùng)

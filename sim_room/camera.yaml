@@ -1,0 +1,20 @@
+# Camera nhiệt ảo dùng chung cho các phòng trong sim_room/rooms/ (mô phỏng FLIR Boson+ 640x512, có màn trập).
+# Nguồn: [HÃNG] thông số công bố của Boson+; [ĐO] khớp với 24 chuỗi thật bằng sim_room/compare_camera.py; [GĐ] giả định.
+width: 640                # [HÃNG]
+height: 512               # [HÃNG]
+binning: 2                # lưu 320x256 như dataset
+hfov_deg: 68.5            # [ĐO] từ cam_T.txt của dataset
+fps: 30                   # [HÃNG] Boson+ chạy được 30 Hz; bước đi mỗi frame gần với dataset
+base_counts: 6150         # [ĐO] mức xám 14-bit ở 21 độ C (thật: 5950-6760)
+gain_counts_per_c: 38     # [ĐO] ước lượng từ người so với nền phòng
+netd_mk: 12               # [ĐO] nhiễu nhanh (hãng công bố <= 20 mK)
+slow_noise_mk: 52         # [ĐO] nhiễu biến đổi chậm qua nhiều frame
+slow_tau: 60              # [ĐO] thời gian biến đổi (frame)
+fixed_pattern_mk: 20      # [ĐO] nhiễu cố định của cảm biến
+stripe: 0.3               # [ĐO] phần sọc hàng/cột
+blur_px: 1.5              # [ĐO] độ nhoè quang học (pixel cảm biến)
+vignette_mk: 120          # [GĐ]
+drift_counts: 0.4         # [ĐO] trôi mức xám mỗi frame
+motion_blur: true
+nuc_interval_s: 0         # đóng màn trập định kỳ (0 = tắt)
+nuc_freeze_s: 0.4         # [GĐ]

@@ -18,3 +18,11 @@ ros2_ws/log/
 
 # Editor settings
 .vscode/
+
+# Simulated-room fine-tuning: only the weights the simulation needs are in git
+checkpoints/ft_sim*/*.pt
+!checkpoints/ft_sim/best.pt
+!checkpoints/ft_sim_avg/best.pt
+# Comparison networks (~100 MB per set, plus training states): train again with compare_models.py
+checkpoints/compare/*/*.pt
+checkpoints/compare_paper/*/*.pt
