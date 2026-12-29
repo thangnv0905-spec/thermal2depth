@@ -47,7 +47,9 @@ Phòng 6–8 (phòng đêm, văn phòng, nhà kho) chỉ dùng thêm khi chấm 
 để dạy mạng, nhưng tham số tính quỹ đạo và bản trọng số được chọn khi đã xem kết quả của một số phòng này.
 
 So sánh 8 mô hình độ sâu (Bảng 1: ảnh thật, Bảng 2: 8 phòng mô phỏng):
-[bảng kết quả](sim_room/ket_qua/2026-12-27_bang_1_bang_2_ket_qua.md). **Bảng 1 là kết quả tạm thời**, mạng còn đang được dạy thêm.
+[bảng kết quả](sim_room/ket_qua/2026-12-29_bang_1_bang_2_ket_qua.md). Mạng của đồ án
+(Eff-B0+RC) đứng thứ 2 về AbsRel trên ảnh thật (0,116) và thứ nhất trên phòng mô phỏng (0,158). Kết quả tự dạy trên ảnh thật
+chưa đạt mức của bài báo (0,076).
 
 ## Chạy thử
 
